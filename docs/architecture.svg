@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="524" viewBox="0 0 1200 524" role="img" aria-labelledby="title desc">
+  <title id="title">BriefReady system architecture</title>
+  <desc id="desc">The browser contains the React interface, workflow state and IndexedDB. Two inference requests go to the Vercel function, which uses the Gnani Evon API with a server secret or local rules as fallback. Validated findings return to the browser, where human review, approvals and exports occur.</desc>
+  <defs>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#0d1420"/><stop offset="1" stop-color="#080b12"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 z" fill="#8fafd6"/>
+    </marker>
+    <style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+      .title { fill:#f1f5ff; font-size:22px; font-weight:650; }
+      .caption { fill:#9dacbf; font-size:13px; }
+      .zone { fill:#152131; stroke:#35465d; stroke-width:1.2; }
+      .zone-label { fill:#a9caff; font-size:13px; font-weight:650; letter-spacing:1.1px; }
+      .box { fill:#101823; stroke:#435a77; stroke-width:1.2; }
+      .accent { fill:#172a40; stroke:#92baff; stroke-width:1.3; }
+      .box-title { fill:#f3f6fb; font-size:16px; font-weight:650; }
+      .detail { fill:#b9c6d8; font-size:12.5px; }
+      .label { fill:#bdd4f0; font-size:12px; font-weight:500; }
+      .arrow { fill:none; stroke:#8fafd6; stroke-width:1.6; marker-end:url(#arrow); }
+      .two-way { marker-start:url(#arrow); }
+      .fallback-path { stroke:#a3b3c8; stroke-dasharray:5 4; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1198" height="522" rx="20" fill="url(#back)" stroke="#263548"/>
+  <text x="26" y="37" class="title">System architecture</text>
+  <text x="26" y="59" class="caption">Browser-owned project data · Server-side model inference</text>
+
+  <rect x="26" y="86" width="394" height="361" rx="15" class="zone"/>
+  <text x="44" y="112" class="zone-label">BROWSER</text>
+
+  <rect x="49" y="134" width="348" height="75" rx="9" class="box"/>
+  <text x="223" y="158" class="box-title" text-anchor="middle">React + TypeScript</text>
+  <text x="223" y="179" class="detail" text-anchor="middle">Dashboard · guides · workspace</text>
+  <text x="223" y="196" class="detail" text-anchor="middle">Evidence, reply review, approval and export</text>
+
+  <path d="M223 210 V239" class="arrow two-way"/>
+  <rect x="49" y="241" width="348" height="73" rx="9" class="accent"/>
+  <text x="223" y="266" class="box-title" text-anchor="middle">Client workflow and state</text>
+  <text x="223" y="287" class="detail" text-anchor="middle">Validation · revision checks · history</text>
+  <text x="223" y="304" class="detail" text-anchor="middle">Markdown generation</text>
+
+  <path d="M223 315 V345" class="arrow two-way"/>
+  <rect x="49" y="347" width="348" height="75" rx="9" class="box"/>
+  <ellipse cx="76" cy="369" rx="10" ry="4" fill="none" stroke="#a9caff" stroke-width="1.4"/>
+  <path d="M66 369v15c0 5 20 5 20 0v-15 M66 376c0 5 20 5 20 0" fill="none" stroke="#a9caff" stroke-width="1.4"/>
+  <text x="101" y="369" class="box-title">IndexedDB</text>
+  <text x="101" y="389" class="detail">Projects · drafts · materials · replies</text>
+  <text x="101" y="406" class="detail">Approval snapshots and activity history</text>
+
+  <rect x="548" y="86" width="320" height="361" rx="15" class="zone"/>
+  <text x="566" y="112" class="zone-label">VERCEL SERVERLESS</text>
+
+  <rect x="571" y="142" width="274" height="70" rx="9" class="box"/>
+  <text x="708" y="165" class="box-title" text-anchor="middle">POST /api/ai</text>
+  <text x="708" y="185" class="detail" text-anchor="middle">Zod request validation</text>
+  <text x="708" y="200" class="detail" text-anchor="middle">Create project or match reply</text>
+  <path d="M708 213 V241" class="arrow"/>
+  <rect x="571" y="243" width="274" height="73" rx="9" class="accent"/>
+  <text x="708" y="266" text-anchor="middle" class="box-title">Inference adapter</text>
+  <text x="708" y="287" text-anchor="middle" class="detail">Extraction · classification · matching</text>
+  <text x="708" y="304" text-anchor="middle" class="detail">Schema-validated JSON and evidence</text>
+
+  <path d="M397 277 H472 V178 H569" class="arrow two-way"/>
+  <rect x="424" y="214" width="116" height="40" rx="6" fill="#0c1420" stroke="#263548"/>
+  <text x="482" y="230" text-anchor="middle" class="label">HTTPS + JSON</text>
+  <text x="482" y="244" text-anchor="middle" class="caption" style="font-size:10.5px">Brief or reply</text>
+
+  <path d="M708 317 V346" class="arrow fallback-path"/>
+  <rect x="571" y="348" width="274" height="73" rx="9" class="box"/>
+  <text x="708" y="371" class="box-title" text-anchor="middle">Rules fallback</text>
+  <text x="708" y="391" class="detail" text-anchor="middle">If the model is unavailable</text>
+  <text x="708" y="407" class="detail" text-anchor="middle">Conservative matching + extraction</text>
+
+  <rect x="954" y="191" width="220" height="172" rx="15" class="zone"/>
+  <text x="973" y="216" class="zone-label">MODEL PROVIDER</text>
+  <rect x="972" y="232" width="184" height="76" rx="9" class="accent"/>
+  <text x="1064" y="257" text-anchor="middle" class="box-title">Gnani Evon v3.5</text>
+  <text x="1064" y="278" text-anchor="middle" class="detail">Chat Completions API</text>
+  <text x="1064" y="294" text-anchor="middle" class="detail">JSON response</text>
+  <text x="1064" y="330" text-anchor="middle" class="detail">Server-only API key</text>
+  <path d="M845 279 H970" class="arrow two-way"/>
+  <text x="909" y="270" class="label" text-anchor="middle">HTTPS</text>
+
+  <line x1="26" y1="468" x2="1174" y2="468" stroke="#27364c"/>
+  <text x="26" y="489" class="caption">Project data and approved versions remain in the user's browser. Only inference input is sent to the server.</text>
+  <text x="26" y="508" class="caption">Human review is required before applying answers or approving a scope.</text>
+</svg>
