@@ -1,0 +1,142 @@
+.cor-flow {
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.cor-flow .panel {
+  min-width: 0;
+}
+.cor-flow .between,
+.cor-flow .form-actions,
+.cor-links {
+  flex-wrap: wrap;
+}
+.cor-flow h2:focus {
+  outline: none;
+}
+.cor-flow .panel .cor-intro {
+  margin: 8px 0 23px;
+  line-height: 1.6;
+}
+.cor-alert {
+  border-left: 2px solid var(--ice);
+  padding: 2px 0 2px 16px;
+  margin: 18px 0 24px;
+}
+.cor-alert .inline-link {
+  margin-top: 9px;
+}
+.cor-saved,
+.cor-success,
+.cor-links {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.cor-saved {
+  margin-right: auto;
+  gap: 5px;
+}
+.cor-saved:empty {
+  display: none;
+}
+.cor-flow .panel .cor-engine {
+  color: var(--ice);
+  margin-top: 8px;
+}
+.cor-saved svg,
+.cor-success svg {
+  color: var(--ice);
+}
+.cor-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cor-questions li,
+.cor-match {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.cor-questions li:first-child {
+  margin-top: 16px;
+}
+.cor-flow .cor-questions p {
+  color: var(--paper);
+  line-height: 1.55;
+  margin-top: 9px;
+}
+.cor-flow .cor-clear {
+  margin: 12px 0 18px;
+}
+.cor-next {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cor-links + .cor-next {
+  margin-top: 24px;
+}
+.cor-match > .between {
+  margin-bottom: 9px;
+}
+.cor-flow .cor-match .cor-partial {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 36px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.cor-flow .cor-match .cor-partial input {
+  margin: 0;
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  accent-color: var(--ice);
+  cursor: pointer;
+  appearance: auto;
+}
+.cor-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  color: var(--ice);
+  font-size: 14px;
+}
+.cor-source {
+  position: sticky;
+  top: 20px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+}
+.cor-source blockquote {
+  white-space: pre-wrap;
+  margin-top: 16px;
+  line-height: 1.7;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .cor-source {
+    position: static;
+    max-height: 280px;
+    grid-row: 1;
+  }
+}
+@media (max-width: 560px) {
+  .cor-saved {
+    width: 100%;
+  }
+  .cor-flow .form-actions .btn,
+  .cor-links .btn {
+    flex: 1 1 auto;
+  }
+  .cor-flow .form-actions {
+    gap: 8px;
+  }
+}
