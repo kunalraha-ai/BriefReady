@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">BriefReady temple logo</title>
+  <rect x="1" y="1" width="94" height="94" rx="25" fill="#080b12" stroke="#27364c" stroke-width="2"/>
+  <g transform="translate(24 24) scale(1.2)" fill="#c2d8ff">
+    <path d="M1 4 20 0l19 4v2H1zM3 8h34v3H3zM6 13h5v20H6zm8 0h4v20h-4zm8 0h4v20h-4zm7 0h5v20h-5zM3 35h34v3H3z"/>
+  </g>
+</svg>
