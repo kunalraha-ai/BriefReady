@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
+from backend.github_mcp import router as github_scan_router
 from backend.gnani import GnaniConfig
 from backend.intelligence import match
 from backend.projects import InvalidBrief, create_project
@@ -14,6 +15,7 @@ from backend.schemas import CreateRequest, ai_request
 
 MAX_BODY = 1024 * 1024
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(github_scan_router)
 
 
 def reply(body: dict, status: int = 200) -> JSONResponse:
