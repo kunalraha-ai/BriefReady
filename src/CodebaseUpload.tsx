@@ -130,8 +130,8 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
         onDragEnd={() => setOver(false)}>
         <div className="zip-sample-head"><span className="code-review-kicker">Bakery tutorial</span><GripVertical size={17} aria-hidden="true" /></div>
         <strong>{sampleName}</strong>
-        <p>This fictional bakery site is intentionally incomplete. Drag this card to the drop zone, or load it directly.</p>
-        <button type="button" className="btn small guide-use" onClick={() => void loadSample()}>Load sample ZIP</button>
+        <p>A working product catalog, but no contact form or Stripe checkout. Scan the demo to find these gaps without downloading or uploading anything.</p>
+        <button type="button" className="btn small guide-use" onClick={() => void loadSample()}>Use demo ZIP</button>
       </div>
       <div className={'zip-drop'+(over?' zip-drop-active':'')} role="group" aria-label="Source ZIP drop zone" data-zip-dropzone=""
         onDragOver={e => { e.preventDefault(); const accept=acceptsDrop(e.dataTransfer); e.dataTransfer.dropEffect=accept?'copy':'none'; setOver(accept) }}
@@ -139,7 +139,7 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
         onDrop={drop}>
         <FolderUp size={22} aria-hidden="true" />
         <strong>Drop a ZIP here</strong>
-        <p>Use the sample card or one source-only ZIP from your device (up to 12 MiB).</p>
+        <p>Drag the bakery tutorial card here or choose a source-only ZIP from your device (up to 12 MiB).</p>
         <button type="button" className="btn small" onClick={() => input.current?.click()}>Choose ZIP</button>
         <input hidden ref={input} aria-label="Source ZIP" type="file" accept=".zip,application/zip"
           onChange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value='' }}/>
