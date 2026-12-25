@@ -1,0 +1,7 @@
+.codebase-upload {display:grid;gap:10px;min-width:0}
+.codebase-upload-heading {display:flex;gap:9px;align-items:center}
+.codebase-upload-heading svg {color:var(--ice)}
+.codebase-upload-heading h3 {font-size:17px}
+.codebase-upload p {font-size:13px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.codebase-upload p:empty {display:none}
+.codebase-upload .codebase-upload-error {color:var(--danger)}

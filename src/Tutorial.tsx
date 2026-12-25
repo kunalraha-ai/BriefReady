@@ -35,6 +35,10 @@ const tips: Record<Page, { title: string; text: string; example?: { label: strin
     title: 'Approve the project scope',
     text: 'Confirm every requirement, record approval and download the checklist for this version.',
   },
+  verification: {
+    title: 'Compare the agreed scope with the code',
+    text: 'Choose a source, then inspect the file and line references for each requirement. A source match is a review lead, not proof the feature works.',
+  },
   history: {
     title: 'Review project decisions',
     text: 'Open an event to read the original message, review an edit or check what changed between versions.',
