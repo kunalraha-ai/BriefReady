@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowDown,
+  Sparkles,
+  Plus,
+  Minus,
+  BookOpen,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
+  Waves,
   FileCheck2,
   FileDown,
   FileText,
@@ -23,8 +26,8 @@ import {
   ScanText,
   X,
 } from 'lucide-react'
-import { Brand, Badge, Gem, Modal } from './shared'
-import { Constellation } from './Constellation'
+import { Brand, Badge, Modal } from './shared'
+import { Form } from './Forms'
 import './landing.css'
 
 const steps = [
@@ -42,7 +45,8 @@ const steps = [
   },
   {
     label: 'Clarify the gaps',
-    description: 'Copy a draft email, paste the reply, then check each suggested answer before applying it.',
+    description:
+      'Copy a draft email, paste the reply, then check each suggested answer before applying it.',
     icon: Mail,
   },
   {
@@ -78,46 +82,49 @@ function Preview({ step }: { step: number }) {
       <header>
         <Icon size={19} />
         {['Client brief', 'Requirements', 'Clarification email', 'Scope approval'][step]}
-        <span>Workflow guide</span>
+        <span>Bakery website</span>
       </header>
       {step === 0 ? (
         <div className="demo-letter">
-          Paste a client email, chat or meeting notes to begin.
+          Hi, we’d love a new website for our bakery. We need a product catalog and a contact form.
           <br />
           <br />
-          BriefReady highlights the <mark>original wording</mark> behind each requirement.
+          We <mark>might also want online payments</mark>. We’d like to launch soon if possible.
         </div>
       ) : step === 1 ? (
         <div className="demo-reqs">
           {(['Confirmed', 'Unclear', 'Missing'] as const).map((status, i) => (
             <div key={i}>
-              {['Explicit requirement', 'Needs clarification', 'Missing detail'][i]}
+              {['Product catalog', 'Online payments', 'Launch date'][i]}
               <Badge status={status} />
             </div>
           ))}
         </div>
       ) : step === 2 ? (
         <div className="demo-letter">
-          BriefReady drafts questions from your open requirements.
+          Hi Alex, could you confirm two details?
           <ol>
-            <li>Review the questions.</li>
-            <li>Copy your email.</li>
-            <li>Paste the client's reply.</li>
+            <li>Should we take payments online?</li>
+            <li>When do you want to launch?</li>
           </ol>
+          <div className="demo-reply">
+            <strong>Alex</strong> Yes, use Stripe. Let’s launch on March 9.
+          </div>
         </div>
       ) : (
         <div className="demo-done">
-          <CircleCheck size={39} />
-          <h3>Approve the scope</h3>
-          <p>Review and confirm the requirements</p>
-          <div>
-            <Check size={16} /> Record a scope version
+          <div className="between">
+            <strong>Scope v1</strong>
+            <Badge status="Approved" />
           </div>
           <div>
-            <Check size={16} /> Keep a decision history
+            <Check size={16} /> Product catalog and contact form
           </div>
           <div>
-            <Check size={16} /> Download checklist.md
+            <Check size={16} /> Online payments via Stripe
+          </div>
+          <div>
+            <Check size={16} /> March 9 launch
           </div>
         </div>
       )}
@@ -125,7 +132,7 @@ function Preview({ step }: { step: number }) {
   )
 }
 
-function Demo({ close }: { close: () => void }) {
+export function Demo({ close }: { close: () => void }) {
   const [step, setStep] = useState(0)
   const [playing, setPlaying] = useState(!matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
@@ -190,7 +197,7 @@ function Demo({ close }: { close: () => void }) {
           >
             <ChevronRight size={20} />
           </button>
-          <a className="btn primary arrow" href="#/dashboard">
+          <a className="btn primary arrow" onClick={close} href="#/dashboard">
             Open dashboard <ArrowRight size={16} />
           </a>
         </div>
@@ -199,129 +206,198 @@ function Demo({ close }: { close: () => void }) {
   )
 }
 const links = [
-  ['overview', 'Overview'],
   ['workflow', 'How it works'],
   ['features', 'Features'],
+  ['faq', 'FAQ'],
 ]
+
+const faq = [
+  [
+    'What can I use as a brief?',
+    'Paste the text of a client email, chat, meeting notes, or a project request. Keep the original wording so you can trace each requirement back to the source.',
+  ],
+  [
+    'Can I try BriefReady without a client brief?',
+    'Yes. Open the dashboard, choose New project, then select Use demo email. The Replies page has a matching demo reply. Neither is added until you choose it.',
+  ],
+  [
+    'Where does my project data go?',
+    'Your browser saves projects, drafts, and approvals on this device. BriefReady sends brief and reply text to the analysis service, which uses Gnani Evon when available and built-in rules as a fallback. Different browsers and devices have separate workspaces.',
+  ],
+  [
+    'Will BriefReady send emails to my clients?',
+    'You decide what to send. Edit the draft, copy it into your email app, and paste the reply back into BriefReady to review the suggested matches.',
+  ],
+  [
+    'What happens when a project changes?',
+    'A change to an approved requirement or material starts a new draft. Your earlier approved versions remain available, each with its own downloadable Markdown checklist.',
+  ],
+]
+const examples = [
+  { label: 'Product catalog', status: 'Confirmed', quote: 'a product catalog' },
+  { label: 'Contact form', status: 'Confirmed', quote: 'a contact form' },
+  { label: 'Online payments', status: 'Unclear', quote: 'online payments' },
+  { label: 'Launch date', status: 'Missing', quote: 'launch soon' },
+] as const
+
+function BriefExample() {
+  const [index, select] = useState(2)
+  const excerpt = (i: number) => <mark className={index === i ? 'highlight' : ''}>{examples[i].quote}</mark>
+  return (
+    <div className="example-stage" aria-label="Example brief and requirements">
+      <article className="paper incoming">
+        <div className="paper-title">
+          <span>
+            <Mail size={18} />
+          </span>
+          <h2>Client brief</h2>
+          <small>Example email</small>
+        </div>
+        <div className="letter">
+          <strong>Bakery website</strong>
+          <p>
+            Hi, we’d love a new website for our bakery. We need {excerpt(0)} and {excerpt(1)}.
+          </p>
+          <p>
+            We might also want {excerpt(2)}. We’d like to {excerpt(3)} if possible.
+          </p>
+          <p>
+            Thanks,
+            <br />
+            Alex
+          </p>
+        </div>
+      </article>
+      <div className="converter" aria-hidden="true">
+        <span>
+          <Sparkles size={25} />
+        </span>
+      </div>
+      <article className="paper outgoing">
+        <div className="paper-title">
+          <span>
+            <ListChecks size={19} />
+          </span>
+          <h2>Requirements</h2>
+          <small>4 items</small>
+        </div>
+        <div className="sample-rows">
+          {examples.map(({ label, status }, i) => (
+            <button
+              key={label}
+              aria-pressed={index === i}
+              onClick={() => select(i)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') select(i)
+              }}
+              onFocus={() => select(i)}
+            >
+              <span>{label}</span>
+              <Badge status={status} />
+            </button>
+          ))}
+        </div>
+        <div className="sample-evidence" aria-live="polite">
+          <Quote size={15} /> “{examples[index].quote}”
+        </div>
+      </article>
+    </div>
+  )
+}
 
 export default function Landing() {
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [menu, setMenu] = useState(false)
   const [demo, setDemo] = useState(false)
   const [step, setStep] = useState(0)
-  const [active, setActive] = useState('overview')
   useEffect(() => {
-    const update = () => {
-      let current = 'overview'
-      for (const [id] of links)
-        if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight * 0.38)
-          current = id
-      setActive(current)
-    }
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenu(false)
     }
     const mq = matchMedia('(prefers-reduced-motion: reduce)')
     const reduce = () => setPaused(mq.matches)
-    window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('keydown', escape)
     mq.addEventListener('change', reduce)
-    update()
     return () => {
-      window.removeEventListener('scroll', update)
       window.removeEventListener('keydown', escape)
       mq.removeEventListener('change', reduce)
     }
   }, [])
   return (
-    <main className={'landing' + (paused ? ' still' : '')}>
-      <section className="hero" id="overview">
-        <Constellation paused={paused} />
-        <header className="topbar landing-wrap">
-          <Brand />
-          <nav aria-label="Main" className={menu ? 'open' : ''}>
-            {links.map(([id, label]) => (
-              <a
-                key={id}
-                className={active === id ? 'active' : ''}
-                href={'#' + id}
-                onClick={() => setMenu(false)}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="top-actions">
-            <a className="btn outline-ice" href="#/dashboard">
-              Dashboard <ArrowUpRight size={18} />
+    <main className={'landing' + (paused ? ' still' : '')} id="overview">
+      <header className="topbar landing-wrap">
+        <Brand />
+        <nav aria-label="Main" id="main-nav" className={menu ? 'open' : ''}>
+          {links.map(([id, label]) => (
+            <a key={id} href={'#' + id} onClick={() => setMenu(false)}>
+              {label}
             </a>
-            <button
-              aria-expanded={menu}
-              aria-label={menu ? 'Close navigation' : 'Open navigation'}
-              className="icon-btn menu-toggle"
-              onClick={() => setMenu(!menu)}
-            >
-              {menu ? <X /> : <Menu />}
-            </button>
-          </div>
-        </header>
-        <div className="hero-core landing-wrap">
-          <div className="hero-content">
-            <div className="cap">
-              <span className="cap-line" />
-              <Gem />
-              Project scoping workspace
-              <Gem />
-            </div>
-            <h1>
-              From brief to
-              <br />
-              <em>clear scope.</em>
-            </h1>
-            <p>
-              Turn messy client requests into clear requirements, focused questions, and an approved project
-              scope.
-            </p>
-            <div className="hero-buttons">
-              <a className="btn primary arrow hero-cta" href="#/dashboard">
-                Open dashboard <ArrowRight size={20} />
-              </a>
-              <button className="demo-link" onClick={() => setDemo(true)}>
-                <span>
-                  <Play size={14} fill="currentColor" />
-                </span>
-                Watch demo
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="hero-foot landing-wrap">
-          <a href="#workflow" className="explore">
-            <span>
-              <ArrowDown size={16} />
-            </span>
-            Scroll to explore
+          ))}
+        </nav>
+        <div className="top-actions">
+          <a className="btn btn-ink" href="#/dashboard">
+            Dashboard <ArrowUpRight size={17} />
           </a>
           <button
-            className="motion"
-            onClick={() => setPaused(!paused)}
-            aria-pressed={!paused}
-            aria-label={paused ? 'Enable background motion' : 'Pause background motion'}
+            className="icon-btn menu-toggle"
+            aria-controls="main-nav"
+            aria-expanded={menu}
+            aria-label={menu ? 'Close navigation' : 'Open navigation'}
+            onClick={() => setMenu(!menu)}
           >
-            <span className="waves">
-              {[7, 14, 21, 12, 18, 8, 4].map((h, i) => (
-                <i key={i} style={{ height: h, animationDelay: -0.26 * i + 's' }} />
-              ))}
-            </span>
-            Motion {paused ? 'off' : 'on'}
+            {menu ? <X /> : <Menu />}
           </button>
         </div>
+      </header>
+      <section className="hero">
+        <div className="shapes" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Form key={i} index={i} />
+          ))}
+          <span className="orb orb-a" />
+          <span className="orb orb-b" />
+        </div>
+        <div className="hero-copy">
+          <span className="eyebrow">
+            <Sparkles size={16} />
+            AI-powered project scoping
+          </span>
+          <h1>
+            From client brief
+            <br />
+            to <em>clear scope.</em>
+          </h1>
+          <p>
+            Turn messy client requests into clear requirements, focused questions, and an approved project
+            scope.
+          </p>
+          <div className="hero-buttons">
+            <a className="btn primary arrow hero-cta" href="#/dashboard">
+              Open dashboard <ArrowRight size={19} />
+            </a>
+            <button className="btn demo-link" onClick={() => setDemo(true)}>
+              <Play size={15} fill="currentColor" />
+              Watch demo
+            </button>
+          </div>
+        </div>
+        <button
+          className="motion"
+          title={paused ? 'Enable background motion' : 'Pause background motion'}
+          aria-label={paused ? 'Enable background motion' : 'Pause background motion'}
+          aria-pressed={!paused}
+          onClick={() => setPaused(!paused)}
+        >
+          <Waves size={16} />
+          <span>Motion {paused ? 'off' : 'on'}</span>
+        </button>
       </section>
+      <div className="showcase landing-wrap">
+        <BriefExample />
+      </div>
       <section id="workflow" className="landing-section landing-wrap">
-        <div className="cap">
-          <span className="cap-line" />
-          <Gem />
-          How it works
+        <div className="kicker">
+          <BookOpen size={17} /> How it works
         </div>
         <h2>One brief, four steps.</h2>
         <div className="step-area">
@@ -329,10 +405,10 @@ export default function Landing() {
             {steps.map((s, i) => (
               <button key={i} aria-expanded={step === i} onClick={() => setStep(i)}>
                 <span>0{i + 1}</span>
-                <div>
-                  <h3>{s.label}</h3>
-                  {step === i && <p>{s.description}</p>}
-                </div>
+                <span>
+                  <strong>{s.label}</strong>
+                  {step === i && <span>{s.description}</span>}
+                </span>
                 <ChevronRight size={19} />
               </button>
             ))}
@@ -343,30 +419,50 @@ export default function Landing() {
         </div>
       </section>
       <section id="features" className="landing-section landing-wrap">
-        <div className="cap">
-          <span className="cap-line" />
-          <Gem />
-          Features
+        <div className="kicker">
+          <ListChecks size={18} /> Features
         </div>
         <h2>Inside the workspace.</h2>
         <div className="features">
-          {features.map(([Icon, label, description]) => (
+          {features.map(([Icon, label, description], index) => (
             <article key={label}>
-              <Icon size={25} />
+              <span className={'feature-icon stat-' + (index % 4)}>
+                <Icon size={22} />
+              </span>
               <h3>{label}</h3>
               <p>{description}</p>
             </article>
           ))}
         </div>
       </section>
+      <section id="faq" className="faq landing-section landing-wrap">
+        <h2>Common questions</h2>
+        <div>
+          {faq.map(([q, a]) => (
+            <details key={q}>
+              <summary>
+                {q}
+                <Plus size={19} />
+                <Minus size={19} />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
       <div className="end-cta landing-wrap">
+        <Form index={2} />
+        <Form index={3} />
         <h2>Start with a brief.</h2>
         <a className="btn primary arrow hero-cta" href="#/dashboard">
-          Open dashboard <ArrowRight size={20} />
+          Open dashboard <ArrowRight size={19} />
         </a>
       </div>
       <footer className="landing-wrap">
         <Brand />
+        <a href="https://github.com/kunalraha-ai/BriefReady" target="_blank" rel="noreferrer">
+          GitHub <ArrowUpRight size={16} />
+        </a>
         <a href="#overview">
           Back to top <ArrowUp size={16} />
         </a>

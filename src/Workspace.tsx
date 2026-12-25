@@ -3,30 +3,33 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleCheck,
+  CircleHelp,
   Download,
   FileCheck2,
   FileText,
   History,
   Inbox,
+  ListFilter,
   ListChecks,
   Mail,
   MessageSquareText,
   Package,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { activityIcons, Badge, Modal } from './shared'
+import { activityIcons, Badge, Modal, ProjectIcon } from './shared'
 import {
   currentApproval,
   dateLabel,
   engineLabel,
   padded,
   pathFor,
-  progress,
   questions,
   versionOf,
   type Approval,
@@ -45,10 +48,166 @@ const tabs = [
   ['replies', 'Replies', MessageSquareText],
   ['materials', 'Materials', Package],
   ['scope', 'Scope approval', FileCheck2],
+  ['checklist', 'Checklist', FileText],
   ['history', 'History', History],
 ] as const
 const classifications: Requirement['status'][] = ['Confirmed', 'Unclear', 'Missing']
 const materialStates: Material['status'][] = ['Missing', 'Promised', 'Received', 'Reviewed']
+
+function ProjectNav({ p, section }: Pick<ProjectProps, 'p'> & { section: Section }) {
+  const nav = useRef<HTMLElement>(null)
+  const track = useRef<HTMLDivElement>(null)
+  const links = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState(false)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+
+  function updateEdges() {
+    const el = track.current!
+    setAtStart(el.scrollLeft <= 1)
+    setAtEnd(el.scrollWidth - el.clientWidth - el.scrollLeft <= 1)
+  }
+  useLayoutEffect(() => {
+    const measure = () => {
+      setOverflow(links.current!.offsetWidth > nav.current!.clientWidth)
+      updateEdges()
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(nav.current!)
+    observer.observe(links.current!)
+    measure()
+    return () => observer.disconnect()
+  }, [])
+  useLayoutEffect(() => {
+    const el = track.current!
+    const current = el.querySelector<HTMLAnchorElement>('[aria-current]')
+    if (current) el.scrollLeft = current.offsetLeft - (el.clientWidth - current.offsetWidth) / 2
+    updateEdges()
+  }, [section, overflow])
+
+  function move(direction: number) {
+    const el = track.current!
+    el.scrollBy({ left: direction * el.clientWidth * 0.75 })
+  }
+  return (
+    <nav className="project-tabs" aria-label="Project" ref={nav}>
+      {overflow && (
+        <button aria-label="Scroll tabs left" onClick={() => move(-1)} disabled={atStart}>
+          <ChevronLeft size={17} />
+        </button>
+      )}
+      <div className="tab-track" ref={track} onScroll={updateEdges}>
+        <div className="tab-links" ref={links}>
+          {tabs.map(([id, label, Icon]) => (
+            <a key={id} href={pathFor(p, id)} aria-current={section === id ? 'page' : undefined}>
+              <Icon size={16} />
+              {label}
+            </a>
+          ))}
+        </div>
+      </div>
+      {overflow && (
+        <button aria-label="Scroll tabs right" onClick={() => move(1)} disabled={atEnd}>
+          <ChevronRight size={17} />
+        </button>
+      )}
+    </nav>
+  )
+}
+
+type Status = Requirement['status'] | Material['status']
+
+function summarize(items: { status: Status }[], order: Status[]) {
+  return order.map((status) => ({ status, count: items.filter((item) => item.status === status).length }))
+}
+
+function StatusFilter({
+  counts,
+  filter,
+  choose,
+}: {
+  counts: ReturnType<typeof summarize>
+  filter: string
+  choose: (value: string) => void
+}) {
+  const options = [{ status: 'All', count: counts.reduce((n, item) => n + item.count, 0) }, ...counts]
+  return (
+    <div className="req-filters">
+      {options.map(({ status, count }) => (
+        <button key={status} type="button" aria-pressed={filter === status} onClick={() => choose(status)}>
+          {status} <span>{count}</span>
+        </button>
+      ))}
+      <label className="compact-filter">
+        <ListFilter size={16} />
+        <select aria-label="Filter by status" value={filter} onChange={(e) => choose(e.target.value)}>
+          {options.map(({ status, count }) => (
+            <option key={status} value={status}>
+              {status} ({count})
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+function Breakdown({
+  counts,
+  goal,
+}: {
+  counts: ReturnType<typeof summarize>
+  goal: 'Confirmed' | 'Reviewed'
+}) {
+  const total = counts.reduce((n, item) => n + item.count, 0)
+  const done = counts.find((item) => item.status === goal)?.count ?? 0
+  let cumulative = 0
+  return (
+    <>
+      <p>
+        {done} of {total} {goal.toLowerCase()}
+      </p>
+      <div className="status-breakdown">
+        <div className="status-ring" aria-hidden="true">
+          <svg viewBox="0 0 100 100" fill="none" strokeWidth={10}>
+            <circle cx={50} cy={50} r={44} stroke="var(--line)" />
+            {counts.map(({ status, count }) => {
+              if (!count) return null
+              const arc = (100 * count) / total
+              const start = cumulative
+              cumulative += arc
+              return (
+                <circle
+                  key={status}
+                  className={'key-' + status}
+                  stroke="currentColor"
+                  cx={50}
+                  cy={50}
+                  r={44}
+                  pathLength={100}
+                  strokeDasharray={arc + ' 100'}
+                  strokeDashoffset={-start}
+                />
+              )
+            })}
+          </svg>
+          {total ? Math.round((100 * done) / total) + '%' : '—'}
+        </div>
+        <dl>
+          {counts.map(({ status, count }) => (
+            <div key={status}>
+              <dt>
+                <i className={'key-' + status} />
+                {status}
+              </dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </>
+  )
+}
 
 // A native modal hides the page's notifications. Only show errors from this dialog's own actions.
 function useDialogAction({ commit, busy, failure }: ProjectProps) {
@@ -83,60 +242,53 @@ export function Workspace(props: ProjectProps & { section: Section }) {
   const { p, section, download, busy } = props
   const [brief, setBrief] = useState(false)
   const [excerpt, setExcerpt] = useState('')
-  const active = useRef<HTMLAnchorElement>(null)
+  const [snapshot, setSnapshot] = useState<Approval>()
   const highlight = useRef<HTMLElement>(null)
-  const approved = currentApproval(p)
+  const approved = snapshot ?? currentApproval(p)
   const index = excerpt ? p.brief.indexOf(excerpt) : -1
   const showBrief = (evidence: string) => {
     setExcerpt(evidence)
     setBrief(true)
   }
   useLayoutEffect(() => {
-    active.current?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' })
     setBrief(false)
+    setSnapshot(undefined)
   }, [section])
   useEffect(() => {
     if (brief) highlight.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [brief, index])
   return (
     <div className="project wrap" id="workspace">
-      <div className="page-head between">
-        <div>
-          <div className="client-line">
-            {p.client && (
-              <>
-                <span>{p.client}</span>
-                <i />
-              </>
-            )}
-            Scope v{versionOf(p)} {approved ? 'approved' : 'draft'}
+      <div className="project-head between">
+        <div className="project-identity">
+          <ProjectIcon name={p.name} size={48} />
+          <div>
+            <h1>{p.name}</h1>
+            <div className="client-line">
+              {p.client && (
+                <>
+                  <span>{p.client}</span>
+                  <i />
+                </>
+              )}
+              <span>
+                Scope v{approved?.version ?? versionOf(p)} {approved ? 'approved' : 'draft'}
+              </span>
+            </div>
           </div>
-          <h1>{p.name}</h1>
         </div>
         <div className="row">
           <button className="btn" onClick={() => showBrief('')}>
             <FileText size={16} />
             Original brief
           </button>
-          <button className="btn primary" disabled={busy} onClick={() => download()}>
+          <button className="btn primary" disabled={busy} onClick={() => download(snapshot)}>
             <Download size={16} />
             Download checklist
           </button>
         </div>
       </div>
-      <nav className="project-tabs" aria-label="Project">
-        {tabs.map(([id, label, Icon]) => (
-          <a
-            key={id}
-            href={pathFor(p, id)}
-            ref={section === id ? active : null}
-            aria-current={section === id ? 'page' : undefined}
-          >
-            <Icon size={17} />
-            {label}
-          </a>
-        ))}
-      </nav>
+      <ProjectNav p={p} section={section || 'requirements'} />
       <div key={section} className="section-body">
         {section !== 'replies' && <TutorialTip page={section || 'requirements'} projectId={p.id} />}
         {section === 'email' ? (
@@ -146,7 +298,7 @@ export function Workspace(props: ProjectProps & { section: Section }) {
         ) : section === 'materials' ? (
           <Materials {...props} />
         ) : section === 'scope' ? (
-          <Scope {...props} />
+          <Scope {...props} selected={snapshot} setSelected={setSnapshot} />
         ) : section === 'history' ? (
           <Timeline {...props} />
         ) : section === 'checklist' ? (
@@ -193,6 +345,7 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
   const [remove, setRemove] = useState(false)
   const [error, setError] = useState('')
   const rows = p.requirements.filter((r) => filter === 'All' || r.status === filter)
+  const counts = summarize(p.requirements, classifications)
   const pending = questions(p)
   const next = p.nextReq ?? p.requirements.length + 1
   const adding = editing && !p.requirements.some((r) => r.id === editing.id)
@@ -232,14 +385,17 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
   }
   async function deleteItem() {
     if (busy || !editing) return
-    const removed = await action.submit({ type: 'removeRequirement', id: editing.id }, 'Requirement removed')
+    const removed = await action.submit(
+      { type: 'removeRequirement', id: editing.id },
+      'Requirement removed',
+    )
     if (!removed) return
     setFilter('All')
     close()
   }
   return (
     <div className="split">
-      <section>
+      <section className="project-items">
         <div className="between section-title">
           <h2>Requirements</h2>
           <button
@@ -259,14 +415,7 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
             Add requirement
           </button>
         </div>
-        <div className="filters req-filters">
-          {['All', ...classifications].map((f) => (
-            <button key={f} aria-pressed={f === filter} onClick={() => selectFilter(f)}>
-              {f}
-              <span>{p.requirements.filter((r) => f === 'All' || r.status === f).length}</span>
-            </button>
-          ))}
-        </div>
+        <StatusFilter counts={counts} filter={filter} choose={selectFilter} />
         <div className="req-list">
           {rows.map((r) => (
             <article className={'req' + (expanded === r.id ? ' is-open' : '')} key={r.id}>
@@ -295,14 +444,18 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
                     </p>
                   )}
                   {r.question && r.status !== 'Confirmed' && (
-                    <>
-                      <div className="mini-label">Open question</div>
+                    <div className="evidence-note">
+                      <div className="mini-label">
+                        <CircleHelp size={14} /> Open question
+                      </div>
                       <p>{r.question}</p>
-                    </>
+                    </div>
                   )}
                   {r.answer && (
                     <>
-                      <div className="mini-label">Decision</div>
+                      <div className="mini-label">
+                        {r.status === 'Confirmed' ? 'Decision' : 'Partial answer'}
+                      </div>
                       <p className="preserve">{r.answer}</p>
                     </>
                   )}
@@ -335,25 +488,14 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
       </section>
       <aside className="panel summary">
         <h3>Scope readiness</h3>
-        <div className="ratio">
-          <strong>{progress(p)}</strong> / {p.requirements.length} confirmed
-        </div>
-        <div className="track">
-          <div style={{ width: (progress(p) / (p.requirements.length || 1)) * 100 + '%' }} />
-        </div>
-        {classifications.map((s) => (
-          <div className="between overview-count" key={s}>
-            <Badge status={s} />
-            {p.requirements.filter((r) => r.status === s).length}
-          </div>
-        ))}
+        <Breakdown counts={counts} goal="Confirmed" />
         <hr />
         {pending.length ? (
           <>
             <h3>
               {pending.length} open question{pending.length > 1 ? 's' : ''}
             </h3>
-            <p>Review the findings, then draft an email about the gaps.</p>
+            <p>Ask the client about unclear or missing details.</p>
             <a className="btn primary arrow" href={pathFor(p, 'email')}>
               Clarification email <ArrowRight size={17} />
             </a>
@@ -382,12 +524,12 @@ function Requirements(props: ProjectProps & { showBrief: (e: string) => void }) 
           Preview checklist.md
         </a>
         <p className="local-note">
+          <Sparkles size={14} />
           {!p.engine
             ? 'Requirements ready for review.'
             : p.engine === 'rules'
-              ? 'Analyzed with rules.'
-              : 'Analyzed with ' + engineLabel(p.engine) + '.'}{' '}
-          Check each finding against the brief.
+              ? 'Analyzed with fallback rules'
+              : 'Analyzed with ' + engineLabel(p.engine)}
         </p>
       </aside>
       {editing && (
@@ -504,7 +646,7 @@ function Materials(props: ProjectProps) {
   const next = p.nextMat ?? p.materials.length + 1
   const adding = editing && !p.materials.some((m) => m.id === editing.id)
   const rows = p.materials.filter((m) => filter === 'All' || m.status === filter)
-  const reviewed = p.materials.filter((m) => m.status === 'Reviewed').length
+  const counts = summarize(p.materials, materialStates)
   function close() {
     setEditing(undefined)
     setRemove(false)
@@ -534,7 +676,7 @@ function Materials(props: ProjectProps) {
   }
   return (
     <div className="split">
-      <section>
+      <section className="project-items">
         <div className="between section-title">
           <h2>Materials</h2>
           <button
@@ -546,14 +688,7 @@ function Materials(props: ProjectProps) {
             Add material
           </button>
         </div>
-        <div className="filters req-filters">
-          {['All', ...materialStates].map((s) => (
-            <button key={s} aria-pressed={filter === s} onClick={() => setFilter(s)}>
-              {s}
-              <span>{p.materials.filter((m) => s === 'All' || m.status === s).length}</span>
-            </button>
-          ))}
-        </div>
+        <StatusFilter counts={counts} filter={filter} choose={setFilter} />
         <div className="material-list">
           {rows.map((m) => (
             <article key={m.id} className="material-row">
@@ -603,13 +738,9 @@ function Materials(props: ProjectProps) {
       </section>
       <aside className="panel summary">
         <h3>Material review</h3>
-        <div className="ratio">
-          <strong>{reviewed}</strong> / {p.materials.length} reviewed
-        </div>
-        <div className="track">
-          <div style={{ width: (100 * reviewed) / (p.materials.length || 1) + '%' }} />
-        </div>
-        <p>Use each status menu to track what the client has promised, sent and what you’ve checked.</p>
+        <Breakdown counts={counts} goal="Reviewed" />
+        <hr />
+        <p>Scope approval records every material and its current status.</p>
         <a className="btn primary arrow" href={pathFor(p, 'scope')}>
           Review scope <ArrowRight size={17} />
         </a>
@@ -703,10 +834,9 @@ function Materials(props: ProjectProps) {
   )
 }
 
-function Scope(props: ProjectProps) {
-  const { p, busy, download } = props
+function Scope(props: ProjectProps & { selected?: Approval; setSelected: (value?: Approval) => void }) {
+  const { p, busy, download, selected, setSelected } = props
   const action = useDialogAction(props)
-  const [selected, setSelected] = useState<Approval>()
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
   const approved = selected || currentApproval(p)
@@ -731,11 +861,12 @@ function Scope(props: ProjectProps) {
           <h2>Scope v{version}</h2>
           {approved ? <Badge status="Approved" /> : <span className="draft-tag">Draft</span>}
         </div>
-        <p>
-          {approved
-            ? 'Approved on ' + dateLabel(approved.at)
-            : 'Review the requirements and decisions for this version.'}
-        </p>
+        <p>{approved ? 'Approved on ' + dateLabel(approved.at) : 'Review this version before approval.'}</p>
+        {selected && (
+          <button className="inline-link return-to-draft" onClick={() => setSelected(undefined)}>
+            <Undo2 size={15} /> Back to current scope
+          </button>
+        )}
         {approved?.note && <blockquote>{approved.note}</blockquote>}
         <h3>
           Requirements <span>{requirements.length}</span>
@@ -773,26 +904,20 @@ function Scope(props: ProjectProps) {
               <CircleCheck />
             </div>
             <h3>Approved version</h3>
-            <p>This record stays intact if you change the requirements or materials.</p>
+            <p>Future edits will keep this version intact.</p>
             <button className="btn primary" disabled={busy} onClick={() => download(approved)}>
               <Download size={16} />
               Download v{version}
             </button>
-            {selected && (
-              <button className="btn" onClick={() => setSelected(undefined)}>
-                <Undo2 size={16} />
-                Back to current scope
-              </button>
-            )}
           </>
         ) : (
           <>
             <h3>Approval review</h3>
-            <div className="review-note">
+            <div className={'review-note' + (!open.length && requirements.length ? ' ready' : '')}>
               {open.length ? (
                 <>
-                  {open.length} open question{open.length !== 1 ? 's' : ''}. Confirm the remaining
-                  requirements before approval.
+                  {open.length} open question{open.length !== 1 ? 's' : ''}. Confirm each requirement to
+                  approve this scope.
                 </>
               ) : !requirements.length ? (
                 'No requirements yet.'
@@ -805,7 +930,7 @@ function Scope(props: ProjectProps) {
                 ? unreviewed.length +
                   ' material' +
                   (unreviewed.length > 1 ? 's are' : ' is') +
-                  ' still pending review. The snapshot will include their current status.'
+                  ' still pending review. You can approve the scope with these items pending.'
                 : 'No materials pending review.'}
             </p>
             {open.length || !requirements.length ? (
@@ -838,8 +963,9 @@ function Scope(props: ProjectProps) {
               <button
                 className="snapshot between"
                 key={s.version}
+                aria-pressed={s.version === approved?.version}
                 onClick={() => {
-                  setSelected(s)
+                  setSelected(s.version === currentApproval(p)?.version ? undefined : s)
                   window.scrollTo({ top: 0 })
                 }}
               >
@@ -912,7 +1038,7 @@ function Timeline({ p }: ProjectProps) {
   )
   return (
     <div className="split">
-      <section>
+      <section className="project-items">
         <div className="between section-title">
           <h2>Project history</h2>
           <select
@@ -932,7 +1058,7 @@ function Timeline({ p }: ProjectProps) {
             return (
               <details key={h.at + '-' + i}>
                 <summary>
-                  <span className="event-icon">
+                  <span className={'event-icon event-' + h.type}>
                     <Icon size={17} />
                   </span>
                   <span>
@@ -975,18 +1101,19 @@ function Checklist({ p, download, busy }: ProjectProps) {
   return (
     <section className="panel check-preview">
       <div className="between">
-        <h2>checklist.md</h2>
+        <div>
+          <h2>checklist.md</h2>
+          <p>
+            Markdown preview for scope v{versionOf(p)} · {currentApproval(p) ? 'Approved' : 'Draft'}
+          </p>
+        </div>
         <a className="inline-link" href={pathFor(p)}>
           Requirements <ArrowRight size={16} />
         </a>
       </div>
-      <p>
-        Markdown preview for scope v{versionOf(p)} · {currentApproval(p) ? 'Approved' : 'Draft'}
-      </p>
       <pre>{checklist(p)}</pre>
       <button className="btn primary" disabled={busy} onClick={() => download()}>
-        <Download size={16} />
-        Download checklist.md
+        <Download size={16} /> Download checklist.md
       </button>
     </section>
   )

@@ -1,26 +1,33 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowUpRight,
+  CalendarDays,
   Check,
-  ChevronDown,
-  ChevronRight,
-  Database,
-  FileText,
-  FolderOpen,
-  LayoutDashboard,
+  CircleHelp,
   LoaderCircle,
   Plus,
-  Search,
   Sparkles,
   X,
+  ChevronRight,
+  PanelLeft,
+  Menu,
+  Star,
+  Search,
+  LayoutDashboard,
+  Activity,
+  HardDrive,
+  Keyboard,
+  PlayCircle,
+  CornerDownLeft,
+  ChevronDown,
 } from 'lucide-react'
 import './base.css'
-import Landing from './Landing'
-import { distance, pathFor, type Project, type ProjectSummary, type Section } from './model'
-import { activityIcons, Badge, Brand, Modal } from './shared'
+import Landing, { Demo } from './Landing'
+import { pathFor, type Project, type ProjectSummary, type Section } from './model'
+import { Brand, Modal, ProjectIcon } from './shared'
 import { createProject, messageOf, useWorkspace } from './api'
-import { Engraving } from './Engraving'
+import { Dashboard, type View } from './Dashboard'
+import { listProjects } from './database'
 import { Workspace } from './Workspace'
 import { TutorialTip } from './Tutorial'
 import './workspace.css'
@@ -63,45 +70,46 @@ function NewProject({ add, close }: { add: (p: Project) => void; close: () => vo
     }
   }
   return (
-    <Modal
-      title="New project"
-      onClose={cancel}
-      subtitle="Start with the client’s original wording. You can edit each requirement after analysis."
-    >
+    <Modal title="New project" onClose={cancel}>
       {!running && (
-        <TutorialTip page="create" onUseExample={(text) => {
-          setName((old) => old || 'Bakery website')
-          setClient((old) => old || 'Alex')
-          setBrief(text)
-          setError('')
-        }} />
+        <TutorialTip
+          page="create"
+          onUseExample={(text) => {
+            setName((old) => old || 'Bakery website')
+            setClient((old) => old || 'Alex')
+            setBrief(text)
+            setError('')
+          }}
+        />
       )}
       <form onSubmit={submit} className="form-stack">
-        <label>
-          Project name
-          <input
-            name="project"
-            disabled={running}
-            autoComplete="off"
-            placeholder="e.g. Studio portfolio redesign"
-            maxLength={90}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Client name <small>Optional</small>
-          <input
-            name="client"
-            disabled={running}
-            autoComplete="off"
-            placeholder="Person or company"
-            value={client}
-            maxLength={80}
-            onChange={(e) => setClient(e.target.value)}
-          />
-        </label>
+        <div className="new-fields">
+          <label>
+            Project name
+            <input
+              name="project"
+              disabled={running}
+              autoComplete="off"
+              placeholder="e.g. Studio portfolio redesign"
+              maxLength={90}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Client name <small>Optional</small>
+            <input
+              name="client"
+              disabled={running}
+              autoComplete="off"
+              placeholder="Person or company"
+              value={client}
+              maxLength={80}
+              onChange={(e) => setClient(e.target.value)}
+            />
+          </label>
+        </div>
         <div>
           <label htmlFor="brief">Client brief</label>
           <textarea
@@ -119,7 +127,7 @@ function NewProject({ add, close }: { add: (p: Project) => void; close: () => vo
         <p className="helper" role="status">
           {running
             ? 'Checking the brief for requirements, open questions and materials. Analysis may take a minute.'
-            : 'BriefReady suggests requirements from your text. It uses rules when hosted AI is unavailable.'}
+            : 'AI suggests requirements from your brief. If AI is unavailable, BriefReady uses built-in rules.'}
         </p>
         {error && (
           <p role="alert" className="error">
@@ -140,165 +148,129 @@ function NewProject({ add, close }: { add: (p: Project) => void; close: () => vo
   )
 }
 
-function Dashboard({ projects, add }: { projects: ProjectSummary[]; add: (p: Project) => void }) {
-  const [creating, setCreating] = useState(false)
-  const [filter, setFilter] = useState('All projects')
-  const [search, setSearch] = useState('')
-  const [expanded, setExpanded] = useState(false)
-  const sorted = [...projects].sort((a, b) => b.updated - a.updated)
-  const filtered = sorted.filter(
-    (p) =>
-      (filter === 'All projects' || p.status === filter) &&
-      (p.name + ' ' + p.client).toLowerCase().includes(search.trim().toLowerCase()),
+type Overlay = 'none' | 'nav' | 'find' | 'create' | 'demo' | 'keys' | 'storage'
+
+const nav = [
+  ['dashboard', 'Dashboard', LayoutDashboard],
+  ['starred', 'Starred', Star],
+  ['activity', 'Activity', Activity],
+] as const
+const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘' : 'Ctrl'
+function Finder({
+  projects,
+  close,
+  create,
+}: {
+  projects: ProjectSummary[]
+  close: () => void
+  create: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const [index, setIndex] = useState(0)
+  const found = projects.filter((p) =>
+    (p.name + ' ' + p.client).toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const timeline = projects.flatMap((p) => p.history.map((h) => ({ p, h }))).sort((a, b) => b.h.at - a.h.at)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    input.current?.focus()
+  }, [])
+  useEffect(() => {
+    document.getElementById('found-' + index)?.scrollIntoView({ block: 'nearest' })
+  }, [index])
   return (
-    <div className="dash wrap" id="workspace">
-      <div className="page-head between">
-        <div>
-          <h1>Projects</h1>
-          <p>Review client briefs and track scope approvals.</p>
-        </div>
-        <button className="btn primary" onClick={() => setCreating(true)}>
-          <Plus size={18} /> New project
-        </button>
-      </div>
-      {projects.length > 0 && (
-        <>
-          <div className="between tools">
-            <div className="filters">
-              {['All projects', 'In review', 'Ready for approval', 'Approved'].map((f) => {
-                const count = projects.filter((p) => f === 'All projects' || p.status === f).length
-                if (!count && f === 'Ready for approval' && filter !== f) return null
-                return (
-                  <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>
-                    {f} <span>{count}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <div className="input-wrap">
-              <Search size={16} />
-              <input
-                type="search"
-                aria-label="Search projects"
-                placeholder="Search projects"
-                autoComplete="off"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="project-grid">
-            {filtered.map((p) => (
-              <a key={p.id} href={pathFor(p)} className="project-card">
-                <figure>
-                  <Engraving icon={p.icon} />
-                </figure>
-                <div className="card-body">
-                  <div className="between">
-                    <Badge status={p.status} />
-                    <span className="ago">{distance(p.updated)}</span>
-                  </div>
-                  <h2>{p.name}</h2>
-                  <div className="card-client">{p.client || 'No client name'}</div>
-                  <div className="card-progress">
-                    <div className="between">
-                      <span>Requirements confirmed</span>
-                      <strong>
-                        {p.total - p.open} / {p.total}
-                      </strong>
-                    </div>
-                    <div className="track">
-                      <div style={{ width: ((p.total - p.open) / (p.total || 1)) * 100 + '%' }} />
-                    </div>
-                  </div>
-                  <div className="between card-bottom">
-                    <span>
-                      {p.open
-                        ? p.open + ' open question' + (p.open === 1 ? '' : 's')
-                        : p.status === 'Approved'
-                          ? 'Scope v' + p.version + ' approved'
-                          : 'No open questions'}
-                    </span>
-                    <ArrowUpRight size={18} />
-                  </div>
-                </div>
-              </a>
-            ))}
-          </div>
-          {!filtered.length && (
-            <div className="empty">
-              <FolderOpen size={29} />
-              <h3>No matching projects</h3>
-              <button
-                className="inline-link"
-                onClick={() => {
-                  setFilter('All projects')
-                  setSearch('')
-                }}
-              >
-                Clear search and filters
-              </button>
-            </div>
-          )}
-          <section className="recent">
-            <div className="between">
-              <h2>Recent activity</h2>
-              {timeline.length > 4 && (
-                <button className="inline-link" onClick={() => setExpanded(!expanded)}>
-                  {expanded ? 'Show less' : 'View all'}{' '}
-                  <ChevronDown size={15} style={{ transform: expanded ? 'rotate(180deg)' : '' }} />
-                </button>
-              )}
-            </div>
-            {timeline.slice(0, expanded ? undefined : 4).map(({ p, h }, i) => {
-              const Icon = activityIcons[h.type]
-              return (
-                <a key={i} className="activity-row" href={pathFor(p, 'history')}>
-                  <span className="event-icon">
-                    <Icon size={17} />
-                  </span>
-                  <span className="event-name">{h.title}</span>
-                  <span className="event-project">{p.name}</span>
-                  <span className="ago">{distance(h.at)}</span>
-                  <ChevronRight size={15} />
-                </a>
-              )
-            })}
-          </section>
-        </>
-      )}
-      {!projects.length && (
-        <div className="empty first-project">
-          <FolderOpen size={32} />
-          <h2>No projects yet</h2>
-          <p>Paste your first client brief to extract requirements and start reviewing the scope.</p>
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            <Plus size={17} /> Create your first project
-          </button>
-        </div>
-      )}
-      {creating && (
-        <NewProject
-          add={(p) => {
-            setCreating(false)
-            add(p)
+    <Modal title="Find a project" onClose={close}>
+      <div className="finder-input">
+        <Search size={18} />
+        <input
+          type="search"
+          ref={input}
+          aria-label="Project or client name"
+          placeholder="Search by project or client name…"
+          value={query}
+          onChange={(e) => {
+            setIndex(0)
+            setQuery(e.target.value)
           }}
-          close={() => setCreating(false)}
+          onKeyDown={(e) => {
+            if (!found.length || e.nativeEvent.isComposing) return
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              location.hash = pathFor(found[index])
+              close()
+            }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              setIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length)
+            }
+          }}
         />
-      )}
-    </div>
+      </div>
+      <div className="finder-results">
+        {found.map((p, i) => (
+          <a
+            key={p.id}
+            id={'found-' + i}
+            className={index === i ? 'selected' : ''}
+            onFocus={() => setIndex(i)}
+            onClick={close}
+            href={pathFor(p)}
+          >
+            <ProjectIcon name={p.name} />
+            <div>
+              {p.name}
+              <small>{p.client || p.status}</small>
+            </div>
+            {index === i ? <CornerDownLeft size={15} /> : <ChevronRight size={15} />}
+          </a>
+        ))}
+        {!found.length && (
+          <p className="helper" role="status">
+            {projects.length ? 'No matching projects.' : 'Your projects will appear here.'}
+          </p>
+        )}
+      </div>
+      <button className="inline-link" onClick={create}>
+        <Plus size={16} /> New project
+      </button>
+    </Modal>
   )
+}
+
+function usePreference<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null')
+      if (Array.isArray(initial) ? Array.isArray(saved) : typeof initial === typeof saved) return saved as T
+    } catch {
+      /* Local UI preferences are optional. */
+    }
+    return initial
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value))
+    } catch {
+      /* Continue without saving preferences. */
+    }
+  }, [key, value])
+  return [value, setValue] as const
 }
 
 function App() {
   const [route, setRoute] = useState(location.hash)
   const [toast, setToast] = useState('')
-  const [about, setAbout] = useState(false)
+  const [overlay, open] = useState<Overlay>('none')
+  const [collapsed, collapse] = usePreference('br:collapsed', false)
+  const [starred, setStarred] = usePreference<string[]>('br:starred', [])
+  const [others, setOthers] = useState<ProjectSummary[]>([])
+  const toggle = (id: string) =>
+    setStarred((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]))
   const time = useRef<number | undefined>(undefined)
   const [, area, id, section] = route.split('/')
   const home = !['project', 'dashboard'].includes(area)
+  const view: View = id === 'starred' || id === 'activity' ? id : 'dashboard'
+  const pageName = nav.find((n) => n[0] === view)![1]
+  const close = () => open('none')
   const notify = useCallback((msg: string) => {
     clearTimeout(time.current)
     setToast(msg)
@@ -310,25 +282,138 @@ function App() {
     notify,
   )
   useEffect(() => {
-    const onChange = () => {
+    function onChange() {
       setRoute(location.hash)
-      setAbout(false)
+      open('none')
       setToast('')
     }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
+  useEffect(() => {
+    if (area !== 'project') return
+    let live = true
+    listProjects()
+      .then((list) => {
+        if (live) setOthers(list)
+      })
+      .catch(() => {
+        if (live) setOthers([])
+      })
+    return () => {
+      live = false
+    }
+  }, [area, id])
+  const summaries = [...(projects ?? others)].sort((a, b) => b.updated - a.updated)
+  useEffect(() => {
+    if (home) return
+    function hotkey(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]') ||
+        e.altKey ||
+        e.repeat ||
+        e.isComposing
+      )
+        return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        open('find')
+        return
+      }
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]')
+      )
+        return
+      if (e.key === '?' || e.key === '/' || e.key === 'n') {
+        e.preventDefault()
+        open(e.key === '?' ? 'keys' : e.key === '/' ? 'find' : 'create')
+      }
+    }
+    window.addEventListener('keydown', hotkey)
+    return () => window.removeEventListener('keydown', hotkey)
+  }, [home])
   useLayoutEffect(() => {
     document.title = home
       ? 'BriefReady — From brief to clear scope'
-      : (project ? project.name : 'Dashboard') + ' · BriefReady'
+      : (project ? project.name : pageName) + ' · BriefReady'
     const anchor = document.getElementById(route.slice(1))
     if (home && anchor) anchor.scrollIntoView()
     else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [route, home, project?.name])
+  }, [route, home, pageName, project?.name])
   if (home) return <Landing />
+  const create = () => open('create')
+  const sidebar = (
+    <div className="sidebar-content">
+      <div className="sidebar-brand">
+        <Brand />
+      </div>
+      <button className="quick-find" onClick={() => open('find')}>
+        <Search size={17} /> Search <kbd>{shortcut} K</kbd>
+      </button>
+      <nav className="side-nav" aria-label="Workspace">
+        <div className="side-label">Workspace</div>
+        {nav.map(([key, name, Icon]) => (
+          <a
+            key={key}
+            href={key === 'dashboard' ? '#/dashboard' : '#/dashboard/' + key}
+            onClick={close}
+            aria-current={area === 'dashboard' && key === view ? 'page' : undefined}
+          >
+            <Icon size={18} />
+            {name}
+            {key === 'starred' && starred.length > 0 && (
+              <span className="star-count">{starred.length}</span>
+            )}
+          </a>
+        ))}
+      </nav>
+      <div className="side-recent">
+        <div className="side-label">
+          Recent projects{' '}
+          <button aria-label="Create a project" onClick={create}>
+            <Plus size={16} />
+          </button>
+        </div>
+        {summaries.slice(0, 6).map((p) => (
+          <a
+            key={p.id}
+            title={p.name}
+            aria-current={project?.id === p.id ? 'page' : undefined}
+            onClick={close}
+            href={pathFor(p)}
+          >
+            <ProjectIcon size={22} name={p.name} />
+            <span>{p.name}</span>
+          </a>
+        ))}
+        {summaries.length === 0 && <p>Your recent projects will appear here.</p>}
+      </div>
+      <div className="side-bottom">
+        <button onClick={() => open('demo')}>
+          <PlayCircle size={18} />
+          Watch demo
+        </button>
+        <button onClick={() => open('keys')}>
+          <Keyboard size={18} />
+          Keyboard shortcuts
+        </button>
+      </div>
+      <button className="side-storage" onClick={() => open('storage')}>
+        <span className="storage-icon">
+          <HardDrive size={18} />
+        </span>
+        <span>
+          My workspace<small>Browser storage</small>
+        </span>
+        <ChevronDown size={15} />
+      </button>
+    </div>
+  )
   return (
-    <div className="app">
+    <div className={'app' + (collapsed ? ' minimized' : '')}>
       <a
         href="#workspace"
         className="skip"
@@ -339,81 +424,176 @@ function App() {
       >
         Skip to content
       </a>
-      <header className="app-header">
-        <div className="wrap between">
-          <div className="crumbs">
-            <Brand />
-            <span className="slash">/</span>
-            <a className="crumb-dash" href="#/dashboard">
-              <LayoutDashboard size={16} />
-              Dashboard
-            </a>
-            {project && (
-              <>
-                <ChevronRight size={14} />
-                <span className="crumb-project">{project.name}</span>
-              </>
-            )}
-          </div>
-          <div className="header-actions">
-            {project ? (
-              <a className="btn small head-download" aria-label="Open checklist.md" href={pathFor(project, 'checklist')}>
-                <FileText size={16} /> <span>checklist.md</span>
-                <ArrowUpRight size={15} />
-              </a>
-            ) : (
-              <button className="local" onClick={() => setAbout(true)}>
-                <Database size={15} />
-                Browser storage
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-      {controls.failure && (
-        <div className="warning server-error wrap between" role="alert">
-          <span>{controls.failure}</span>
-          <button className="inline-link" onClick={() => location.reload()}>
-            Reload
-          </button>
-        </div>
+      <aside className="sidebar">{sidebar}</aside>
+      {overlay === 'nav' && (
+        <Modal title={<Brand />} onClose={close}>
+          {sidebar}
+        </Modal>
       )}
-      <main tabIndex={-1} id="appcontent">
-        {loadError ? (
-          <section className="wrap server-state" role="alert">
-            <p>{loadError}</p>
-            <button className="btn" onClick={retry}>
-              Try again
+      <div className="app-stage">
+        <header className="app-header">
+          <div className="wrap between">
+            <div className="crumbs">
+              <button
+                className="icon-btn desktop-menu"
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-expanded={!collapsed}
+                onClick={() => collapse(!collapsed)}
+              >
+                <PanelLeft size={18} />
+              </button>
+              <button
+                className="icon-btn phone-menu"
+                aria-label="Open navigation"
+                onClick={() => open('nav')}
+              >
+                <Menu size={20} />
+              </button>
+              <span className="crumb-separator" />
+              {area === 'project' ? (
+                <>
+                  <a href="#/dashboard" className="back-home">
+                    Dashboard
+                  </a>
+                  <ChevronRight size={14} />
+                  <span className="crumb-name">{project?.name || 'Project'}</span>
+                </>
+              ) : (
+                <>
+                  <span className="crumb-parent">Workspace</span>
+                  <ChevronRight className="crumb-parent" size={14} />
+                  <span className="crumb-name">{pageName}</span>
+                </>
+              )}
+            </div>
+            <div className="header-actions">
+              {project ? (
+                <button
+                  className="icon-btn project-star"
+                  onClick={() => toggle(project.id)}
+                  aria-label="Star project"
+                  title="Star project"
+                  aria-pressed={starred.includes(project.id)}
+                >
+                  <Star size={18} fill={starred.includes(project.id) ? 'currentColor' : 'none'} />
+                </button>
+              ) : (
+                <span className="dash-date">
+                  <CalendarDays size={16} />
+                  {new Date().toLocaleDateString(undefined, {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </span>
+              )}
+              <button
+                className="icon-btn phone-find"
+                aria-label="Find a project"
+                onClick={() => open('find')}
+              >
+                <Search size={18} />
+              </button>
+              <button
+                className="icon-btn"
+                aria-label="Workspace help"
+                title="Workspace help"
+                onClick={() => open('storage')}
+              >
+                <CircleHelp size={19} />
+              </button>
+            </div>
+          </div>
+        </header>
+        {controls.failure && (
+          <div className="warning server-error wrap between" role="alert">
+            <span>{controls.failure}</span>
+            <button className="inline-link" onClick={() => location.reload()}>
+              Reload
             </button>
-          </section>
-        ) : project ? (
-          <Workspace key={project.id} p={project} section={section as Section} {...controls} />
-        ) : projects ? (
-          <Dashboard
-            projects={projects}
-            add={(p) => {
-              location.hash = pathFor(p)
-            }}
-          />
-        ) : (
-          <div className="wrap server-state" role="status">
-            <LoaderCircle size={20} className="loading" />
-            Opening workspace…
           </div>
         )}
-      </main>
-      {about && (
-        <Modal title="Your workspace" onClose={() => setAbout(false)}>
+        <main tabIndex={-1} id="appcontent">
+          {loadError ? (
+            <section className="wrap server-state" role="alert">
+              <p>{loadError}</p>
+              <button className="btn" onClick={retry}>
+                Try again
+              </button>
+              <a className="inline-link" href="#/dashboard">
+                Back to dashboard
+              </a>
+            </section>
+          ) : project ? (
+            <Workspace key={project.id} p={project} section={section as Section} {...controls} />
+          ) : projects && area === 'dashboard' ? (
+            <Dashboard
+              key={view}
+              view={view}
+              projects={projects}
+              create={create}
+              stars={{ starred, toggle }}
+            />
+          ) : (
+            <div className="wrap server-state" role="status">
+              <LoaderCircle size={20} className="loading" />
+              Opening workspace…
+            </div>
+          )}
+        </main>
+      </div>
+      {overlay === 'create' && (
+        <NewProject
+          add={(p) => {
+            close()
+            location.hash = pathFor(p)
+          }}
+          close={close}
+        />
+      )}
+      {overlay === 'find' && <Finder projects={summaries} close={close} create={create} />}
+      {overlay === 'demo' && <Demo close={close} />}
+      {overlay === 'keys' && (
+        <Modal title="Keyboard shortcuts" onClose={close}>
+          <div className="keyboard-help">
+            {[
+              ['Find a project', shortcut + ' K'],
+              ['Quick search', '/'],
+              ['New project', 'N'],
+              ['Keyboard shortcuts', '?'],
+              ['Close dialog', 'Esc'],
+            ].map(([label, key]) => (
+              <div key={label} className="between">
+                {label}
+                <kbd>{key}</kbd>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {overlay === 'storage' && (
+        <Modal title="Your workspace" onClose={close}>
+          <h3 className="help-title">Where projects are saved</h3>
           <p className="body-copy">
-            Projects, replies, drafts and approvals are saved in this browser using IndexedDB. They stay here after refreshes and are specific to this device, browser profile and site address.
+            This workspace uses IndexedDB in your browser. Projects stay on this device and browser profile.
+            Download your checklist before clearing site data.
           </p>
+          <h3 className="help-title">How analysis works</h3>
           <p className="body-copy">
-            BriefReady uses a configured AI model or a rules fallback to suggest requirements and match
-            answers. Review the suggestions before approval. Copy email drafts into your own mail app to send
-            them.
+            BriefReady sends your brief or reply to the analysis service. It uses Gnani Evon when available
+            and falls back to rules. Check the evidence before approving the scope.
+          </p>
+          <h3 className="help-title">Working with email</h3>
+          <p className="body-copy">
+            Copy each draft to your email app to send it. Paste the client’s response into Replies to match
+            their answers.
           </p>
           <div className="form-actions">
-            <button className="btn primary" onClick={() => setAbout(false)}>
+            <button className="btn flat" onClick={() => open('demo')}>
+              <PlayCircle size={16} />
+              Watch demo
+            </button>
+            <button className="btn primary" onClick={close}>
               Got it <Check size={16} />
             </button>
           </div>
