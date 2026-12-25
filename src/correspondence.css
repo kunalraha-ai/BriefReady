@@ -1,84 +1,93 @@
-.cor-flow {
-  align-items: start;
-  overflow-wrap: anywhere;
-}
-.cor-flow .panel {
-  min-width: 0;
-}
+/* Draft, reply, and match review screens. */
 .cor-flow .between,
 .cor-flow .form-actions,
-.cor-links {
+.cor-flow .cor-links {
   flex-wrap: wrap;
 }
 .cor-flow h2:focus {
   outline: none;
 }
-.cor-flow .panel .cor-intro {
-  margin: 8px 0 23px;
-  line-height: 1.6;
+.project .cor-flow .panel .cor-intro {
+  font-size: 14px;
+  margin: 6px 0 20px;
 }
-.cor-alert {
-  border-left: 2px solid var(--ice);
-  padding: 2px 0 2px 16px;
-  margin: 18px 0 24px;
+.cor-flow .cor-alert {
+  margin: 16px 0 20px;
+  padding: 12px 16px;
+  background: #fff5ed;
+  border-radius: 10px;
 }
-.cor-alert .inline-link {
-  margin-top: 9px;
+.project .cor-flow .cor-alert p {
+  color: #82421a;
+  margin-top: 0;
 }
-.cor-saved,
-.cor-success,
-.cor-links {
+.cor-flow .cor-alert .inline-link {
+  margin-top: 7px;
+}
+.cor-flow .cor-saved,
+.cor-flow .cor-links,
+.cor-flow .cor-success {
   display: flex;
-  gap: 9px;
   align-items: center;
+  gap: 9px;
 }
-.cor-saved {
+.cor-flow .cor-saved {
   margin-right: auto;
   gap: 5px;
+  font-size: 12.5px;
 }
-.cor-saved:empty {
+.cor-flow .cor-saved:empty {
   display: none;
 }
-.cor-flow .panel .cor-engine {
-  color: var(--ice);
-  margin-top: 8px;
+.project .cor-flow .cor-engine {
+  display: inline-flex;
+  color: #2a4ebe;
+  background: var(--tint);
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  margin: 10px 0 6px;
 }
-.cor-saved svg,
-.cor-success svg {
-  color: var(--ice);
+.cor-flow .cor-saved svg,
+.cor-flow .cor-success svg {
+  color: var(--green);
 }
-.cor-questions {
-  margin: 0;
+.cor-flow .cor-questions {
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
-.cor-questions li,
-.cor-match {
+.cor-flow .cor-questions li,
+.cor-flow .cor-match {
   border-top: 1px solid var(--line);
-  padding: 18px 0;
+  padding: 16px 0;
 }
-.cor-questions li:first-child {
-  margin-top: 16px;
-}
-.cor-flow .cor-questions p {
-  color: var(--paper);
-  line-height: 1.55;
-  margin-top: 9px;
-}
-.cor-flow .cor-clear {
-  margin: 12px 0 18px;
-}
-.cor-next {
-  border-top: 1px solid var(--line);
-  padding-top: 17px;
+.project .cor-flow .cor-questions p {
   display: flex;
-  gap: 12px;
+  gap: 6px;
+  color: #363d4e;
+  line-height: 1.55;
+  margin-top: 8px;
+}
+.cor-flow .cor-questions p span {
+  color: var(--muted);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.project .cor-flow .cor-clear {
+  margin: 12px 0 16px;
+}
+.cor-flow .cor-next {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
   flex-wrap: wrap;
+  gap: 7px 18px;
 }
-.cor-links + .cor-next {
-  margin-top: 24px;
+.cor-flow .cor-links + .cor-next {
+  margin-top: 22px;
 }
-.cor-match > .between {
+.cor-flow .cor-match > .between {
   margin-bottom: 9px;
 }
 .cor-flow .cor-match .cor-partial {
@@ -90,53 +99,56 @@
   margin-top: 5px;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 450;
+  font-weight: 460;
 }
 .cor-flow .cor-match .cor-partial input {
   margin: 0;
   padding: 0;
   width: 17px;
   height: 17px;
-  min-height: 0;
-  accent-color: var(--ice);
+  flex: none;
   cursor: pointer;
-  appearance: auto;
 }
-.cor-summary {
+.cor-flow .cor-summary {
   border-top: 1px solid var(--line);
-  padding-top: 18px;
-  color: var(--ice);
+  padding-top: 16px;
+  color: #2a4ebe;
   font-size: 14px;
+  font-weight: 540;
 }
-.cor-source {
+.cor-flow .cor-source {
   position: sticky;
-  top: 20px;
-  max-height: calc(100dvh - 40px);
+  top: 84px;
+  max-height: calc(100dvh - 110px);
   overflow: auto;
 }
-.cor-source blockquote {
-  white-space: pre-wrap;
+.project .cor-flow .cor-source blockquote {
   margin-top: 16px;
-  line-height: 1.7;
-  color: var(--muted);
-  font-size: 14px;
+  white-space: pre-wrap;
 }
-@media (max-width: 900px) {
-  .cor-source {
+@container workspace (max-width: 780px) {
+  .cor-flow .cor-source {
     position: static;
-    max-height: 280px;
+    max-height: 240px;
     grid-row: 1;
   }
 }
-@media (max-width: 560px) {
-  .cor-saved {
+@container workspace (max-width: 555px) {
+  .cor-flow .cor-saved {
     width: 100%;
   }
   .cor-flow .form-actions .btn,
-  .cor-links .btn {
+  .cor-flow .cor-links .btn {
     flex: 1 1 auto;
+    padding-inline: 9px;
   }
   .cor-flow .form-actions {
     gap: 8px;
+  }
+  .cor-flow .cor-match .cor-partial {
+    min-height: 44px;
+  }
+  .cor-flow .cor-heading {
+    row-gap: 0;
   }
 }

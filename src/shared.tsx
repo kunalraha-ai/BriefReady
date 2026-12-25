@@ -19,19 +19,52 @@ import type { Entry, Material, Requirement } from './model'
 export function Brand() {
   return (
     <a className="brand" href="#/" aria-label="BriefReady home">
-      <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
-        <path d="M1.5 6.8 20 1l18.5 5.8V9h-37zm2 4.6h33v2.7h-33zM7 16.5h4.5v15H7zm7.3 0h4.3v15h-4.3zm7.1 0h4.3v15h-4.3zm7.1 0H33v15h-4.5zM4 34h32v2.5H4zM2 38h36v2H2z" />
-      </svg>
+      <img src="/mark.svg" width="33" height="33" alt="" />
       <span>BriefReady</span>
     </a>
   )
 }
 
-export function Gem() {
+export function ProjectIcon({ name, size = 36 }: { name: string; size?: number }) {
+  // Choose a consistent geometric monogram for each project, including on reload.
+  const palettes = [
+    ['#e8eeff', '#345aef'],
+    ['#e1f8f3', '#07816b'],
+    ['#fff0e6', '#de562b'],
+    ['#f2eaff', '#8652dd'],
+    ['#ffeaf4', '#d94c90'],
+    ['#e1f4ff', '#1787b8'],
+  ]
+  const key = Array.from(name).reduce((seed, c) => (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0, 0)
+  const [background, color] = palettes[key % palettes.length]
   return (
-    <svg className="gem" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 0q.9 11.1 12 12-11.1.9-12 12Q11.1 12.9 0 12 11.1 11.1 12 0" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="project-icon"
+      style={{ width: size, height: size, background, color }}
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        {
+          [
+            <path key="a" d="M2 22 10 2h5L7 22zm8 0 6-15 6 15z" />,
+            <path
+              key="b"
+              d="M12 12C-4 11 1-4 10 3c3 2 2 6 2 9C13-4 28 1 21 10c-2 3-6 2-9 2 16 1 11 16 2 9-3-2-2-6-2-9C11 28-4 23 3 14c2-3 6-2 9-2Z"
+            />,
+            <path
+              key="c"
+              d="M10 1h4v7l6-3.5 2 3.5-6 4 6 3.5-2 3.5-6-3.5V23h-4v-7.5L4 19l-2-3.5L8 12 2 8l2-3.5L10 8Z"
+            />,
+            <path
+              key="d"
+              d="M12 1 1 7l11 6 11-6Zm0 14 9-5 2 1.5-11 6-11-6L3 10Zm0 5 9-5 2 1.5-11 6-11-6L3 15Z"
+            />,
+            <path key="e" d="M12 0q1 11 12 12-11 1-12 12Q11 13 0 12 11 11 12 0" />,
+            <path key="f" d="M2 10 10 2v20l-8-8zm10-8 10 8v4L12 22Z" />,
+          ][key % 6]
+        }
+      </svg>
+    </span>
   )
 }
 
@@ -42,7 +75,7 @@ export function Modal({
   large = false,
   subtitle,
 }: {
-  title: string
+  title: ReactNode
   onClose: () => void
   children: ReactNode
   large?: boolean
@@ -87,7 +120,12 @@ export function Modal({
   )
 }
 
-type StatusType = Requirement['status'] | Material['status'] | 'Approved' | 'In review' | 'Ready for approval'
+type StatusType =
+  | Requirement['status']
+  | Material['status']
+  | 'Approved'
+  | 'In review'
+  | 'Ready for approval'
 const statusIcons = {
   Confirmed: CheckCircle2,
   Missing: CircleDashed,

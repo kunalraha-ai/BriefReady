@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/briefready-logo.svg" alt="BriefReady temple logo" width="96" height="96" />
+  <img src="docs/briefready-logo.svg" alt="BriefReady logo" width="96" height="96" />
 
   <h1>BriefReady</h1>
 
@@ -24,9 +24,9 @@
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-101722?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" /></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-101722?style=for-the-badge&logo=typescript&logoColor=629aee" alt="TypeScript" /></a>
     <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-101722?style=for-the-badge&logo=vite&logoColor=bd9bff" alt="Vite" /></a>
-    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-101722?style=for-the-badge&logo=nodedotjs&logoColor=83cd77" alt="Node.js" /></a>
+    <a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-101722?style=for-the-badge&logo=fastapi&logoColor=40c8a2" alt="FastAPI" /></a>
     <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Vercel-101722?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" /></a>
-    <a href="https://zod.dev/"><img src="https://img.shields.io/badge/Zod-101722?style=for-the-badge&logo=zod&logoColor=9ac0ff" alt="Zod" /></a>
+    <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-101722?style=for-the-badge&logo=python&logoColor=6fa7e3" alt="Python" /></a>
   </p>
   <p>
     <a href="https://www.gnani.ai/resources/evon-v3-5"><img src="https://img.shields.io/badge/Gnani_AI-Evon_v3.5-497da6?style=flat-square" alt="Gnani AI Evon v3.5" /></a>
@@ -40,7 +40,7 @@
 
 <div align="center">
   <a href="docs/workflow.gif"><img src="docs/workflow.gif" alt="BriefReady walkthrough showing project creation, requirements, evidence, clarification, reply matching, materials, scope approval, history and checklist export" width="100%" /></a>
-  <p><em>A 31-second recording of the actual application using the fictional bakery demo and the rules fallback.</em></p>
+  <p><em>A recording of the actual application using the fictional bakery demo and the rules fallback.</em></p>
   <p><a href="docs/preview.webp">View landing page still</a> · <a href="#getting-started">Run the demo locally</a></p>
 </div>
 
@@ -48,7 +48,7 @@
 
 Client requests often arrive as emails full of implicit assumptions, unresolved questions and details scattered across replies. BriefReady brings those decisions together in a structured workspace, helping teams reach an agreed scope before development begins.
 
-The application combines evidence-linked requirement extraction and client reply matching with human review, material tracking, versioned approvals and a portable Markdown checklist. Its interface uses an animated Greek-inspired visual identity with a black and ice-blue palette, original Apollo artwork, and context-specific guidance throughout the workflow.
+The application combines evidence-linked requirement extraction and client reply matching with human review, material tracking, versioned approvals and a portable Markdown checklist. The dashboard lets you filter by approval status, switch between list and grid views, star projects, and review recent activity. Press **Ctrl+K** or **⌘K** to find a project by name or client. Each project screen has a guide you can dismiss and reopen.
 
 ## Features
 
@@ -72,7 +72,7 @@ The application combines evidence-linked requirement extraction and client reply
 ### How data flows
 
 1. The user pastes a client brief. The frontend sends it to the same-origin `POST /api/ai` serverless endpoint.
-2. The inference adapter calls Gnani Evon using a server-side API key, validates JSON responses with Zod and links findings to the original statements. When inference is unavailable, the rules engine extracts conservative findings.
+2. The inference adapter calls Gnani Evon using a server-side API key, validates requests and model responses with Pydantic and links findings to the original statements. When inference is unavailable, the rules engine extracts conservative findings.
 3. Requirements, questions and materials return to the browser. IndexedDB stores the project. The browser handles edits, drafts, history, review and exports.
 4. A pasted client reply goes to the same endpoint with the currently open questions. Suggestions are reviewed by the user before they are saved.
 5. Confirming a scope stores an approval snapshot. Later revisions keep that version available, and each version can be exported as Markdown.
@@ -84,21 +84,24 @@ The application combines evidence-linked requirement extraction and client reply
 | Frontend | React, TypeScript, Vite | Responsive workspace, landing page and animation |
 | UI | CSS, Lucide React, Inter | Components, icons and typography |
 | Model | Gnani AI Evon v3.5 | Requirement extraction and free-text reply matching |
-| Backend | Node.js, Vercel Functions | Server-only inference endpoint, input validation |
-| Validation | Zod | Runtime schemas for requests and model outputs |
+| Backend | Python, FastAPI, HTTPX, Vercel Functions | Server-side inference, evidence checks and rules fallback |
+| Validation | Pydantic, Zod | API and model schemas in Python, browser workflow commands in TypeScript |
 | Persistence | IndexedDB | Browser-local projects and approval snapshots |
-| Testing | Node.js test runner, Playwright | API, workflow and responsive browser checks |
+| Testing | Python unittest, Playwright | API, workflow and responsive browser checks |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 22.13+ and npm
+- Python 3.12+ and Node.js 22.13+ with npm
 - A [Gnani AI API key](https://app.gnani.ai/) for live Evon inference
 
 ### Local development
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 npm ci
 ```
 
@@ -111,13 +114,21 @@ GNANI_MODEL=evon-v3.5
 GNANI_API_KEY=
 ```
 
-Fill in `GNANI_API_KEY`. The endpoint and model are preconfigured using [Gnani's developer guide](https://www.gnani.ai/resources/blogs/agent-artificial-intelligence-a-practical-guide-to-building-ai-agents).
+For live inference, fill in `GNANI_API_KEY`. The endpoint and model are preconfigured using [Gnani's developer guide](https://www.gnani.ai/resources/blogs/agent-artificial-intelligence-a-practical-guide-to-building-ai-agents).
+
+Start FastAPI from the repository root.
+
+```bash
+python -m uvicorn api.ai:app --env-file .env --reload
+```
+
+Open a second terminal in the repository root and start Vite.
 
 ```bash
 npm run dev
 ```
 
-Open the URL printed by Vite. A blank workspace is presented on the first visit. The rules fallback keeps the demo usable without a configured API key, and each analysis identifies the engine that produced the result.
+Open the URL printed by Vite. It forwards `/api/ai` to FastAPI on port 8000. If you use a different Uvicorn port, set `BRIEFREADY_API_PORT` to that port before starting Vite. A blank workspace is presented on the first visit. The rules fallback keeps the demo usable without a configured API key, and each analysis identifies the engine that produced the result.
 
 ### Judge walkthrough
 
@@ -138,7 +149,7 @@ The repository includes [`vercel.json`](vercel.json) with the Vite preset, build
 1. Push the project to a GitHub repository. Keep your real `.env` file untracked.
 2. Import the repository into Vercel and select the **Vite** framework preset.
 3. In **Project Settings → Environment Variables**, add `GNANI_API_KEY` and mark it as sensitive.
-4. Deploy the project. The static frontend is built into `dist/`, and the API function is served at `/api/ai`.
+4. Deploy the project. Vercel builds the static frontend into `dist/` and serves the FastAPI app in `api/ai.py` at `/api/ai`. The Python function installs its dependencies from `requirements.txt`. See the [Vercel Python function documentation](https://vercel.com/docs/functions/runtimes/python/api-directory).
 5. Run the demo brief and reply. The Requirements and Replies screens display the analysis engine used. With valid credentials and successful provider responses, they identify Gnani Evon v3.5.
 
 | Environment variable | Default | Purpose |
@@ -154,6 +165,8 @@ Keep the API key server-side. Vite exposes variables prefixed with `VITE_` to th
 
 This MVP uses IndexedDB to persist projects, history, material states and approval snapshots. Data survives refreshes and browser restarts, subject to browser storage settings. Each browser profile and origin has its own workspace. Clearing site data can remove the data, and a different device has a separate workspace.
 
+The browser also saves the sidebar, starred project IDs, and list or grid preferences in local storage.
+
 The API receives the brief or reply content necessary for inference and does not persist project records to Vercel's filesystem. The Gnani key is held server-side. A shared production workspace would require account-based access, a managed database and an appropriate provider usage limit.
 
 ## Project structure
@@ -161,15 +174,17 @@ The API receives the brief or reply content necessary for inference and does not
 ```text
 BriefReady-Vercel/
 ├── api/
-│   └── ai.ts                  # Vercel function entry
-├── server/
-│   ├── ai-route.ts            # Validated inference requests
-│   ├── create-project.ts      # Extracted project creation
-│   ├── gnani.ts               # Gnani Evon provider
-│   └── intelligence.ts        # Evidence-linked AI + fallback
+│   └── ai.py                   # FastAPI entry point for /api/ai
+├── backend/
+│   ├── schemas.py              # Pydantic request and model schemas
+│   ├── projects.py             # Validated project creation
+│   ├── gnani.py                # Gnani Evon client
+│   ├── intelligence.py         # Evidence-linked extraction and reply matching
+│   └── rules.py                # Local analysis and matching fallback
 ├── src/
-│   ├── assets/                # Apollo artwork and Inter font
+│   ├── assets/                # 3D shapes and Inter font
 │   ├── Landing.tsx            # Animated landing experience
+│   ├── Dashboard.tsx          # Filters, list and grid views, activity
 │   ├── Workspace.tsx          # Requirements, materials, scope, history
 │   ├── Correspondence.tsx     # Clarification email and replies
 │   ├── Tutorial.tsx           # Contextual demo guidance
@@ -179,7 +194,8 @@ BriefReady-Vercel/
 ├── docs/                     # Logo, architecture and workflow GIF
 ├── public/                   # Site icon
 ├── tests/                    # API and browser verification
-├── .env.example              # Safe environment template
+├── requirements.txt          # Python dependencies
+├── .env.example              # Environment template
 ├── vercel.json               # Deployment configuration
 └── LICENSE
 ```
@@ -199,7 +215,7 @@ The tests use simulated provider responses or local rules and exercise brief ana
 
 BriefReady is released under the [MIT License](LICENSE).
 
-The bundled Inter font retains its [SIL Open Font License](src/assets/Inter-LICENSE.txt). The [artwork notes](src/assets/ARTWORK.md) document the original Apollo illustration. Third-party names and logos identify the technologies used and remain the property of their respective owners.
+The bundled Inter font retains its [SIL Open Font License](src/assets/Inter-LICENSE.txt). The [artwork notes](src/assets/ARTWORK.md) describe the original 3D shapes and logo. Third-party names and logos identify the technologies used and remain the property of their respective owners.
 
 ---
 

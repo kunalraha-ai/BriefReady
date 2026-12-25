@@ -1,5 +1,4 @@
 import { TutorialTip } from './Tutorial'
-import { engineLabel } from './model'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -13,17 +12,17 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
-import { currentApproval, pathFor, questions, type Project, type ProjectProps } from './model'
+import { currentApproval, engineLabel, pathFor, questions, type Project, type ProjectProps } from './model'
 import { Badge, Modal } from './shared'
 import './correspondence.css'
 
 function QuestionList({ p, email = false }: { p: Project; email?: boolean }) {
   const open = questions(p)
   return (
-    <aside className="panel">
+    <aside className="panel question-panel">
       <div className="between">
         <h3>Open questions</h3>
-        <span className="rid">{open.length}</span>
+        <span className="open-count">{open.length}</span>
       </div>
       {open.length ? (
         <ol className="cor-questions">
@@ -34,7 +33,8 @@ function QuestionList({ p, email = false }: { p: Project; email?: boolean }) {
                 <Badge status={r.status} />
               </div>
               <p>
-                {i + 1}. {r.question || r.title}
+                <span>{i + 1}.</span>
+                {r.question || r.title}
               </p>
             </li>
           ))}
@@ -72,7 +72,7 @@ function QuestionList({ p, email = false }: { p: Project; email?: boolean }) {
 
 type Draft = NonNullable<Project['draft']>
 
-// Keep an unsent edit across a fast reload, but never replace a later server draft on startup.
+// Keep the last keystrokes across a fast reload while IndexedDB finishes writing.
 function recoverDraft(key: string) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -94,7 +94,7 @@ function cacheDraft(key: string, draft: Draft, remove = false) {
     if (!remove) sessionStorage.setItem(key, value)
     else if (sessionStorage.getItem(key) === value) sessionStorage.removeItem(key)
   } catch {
-    // The server is the durable store.
+    // IndexedDB is the durable store.
   }
 }
 
@@ -131,7 +131,7 @@ function useEmailDraft(p: Project, commit: ProjectProps['commit']) {
       const sent = latest.current
       setFailed(false)
       const ok = await commit({ type, ...value }, toast)
-      // Keep any newer keystrokes while the server acknowledges an older version.
+      // Keep any newer keystrokes while an older version is saving.
       if (latest.current === sent && sent) {
         if (ok) clear()
         else setFailed(true)
@@ -219,7 +219,7 @@ export function Email({ p, commit, notify, busy }: ProjectProps) {
     )
   return (
     <div className="split cor-flow">
-      <section className="panel">
+      <section className="panel email-editor">
         <div className="between cor-heading">
           <h2>{open.length || stale ? 'Clarification email' : 'Scope confirmation'}</h2>
           {(p.draft || dirty) && (
@@ -232,8 +232,8 @@ export function Email({ p, commit, notify, busy }: ProjectProps) {
         {stale ? (
           <div className="cor-alert" role="status">
             <p>
-              The questions have changed since you edited this draft. Regenerate to use the latest questions
-              and keep the previous draft in history.
+              The questions have changed. Regenerate to update this draft and save the previous version in
+              history.
             </p>
             <button
               className="inline-link"
@@ -244,7 +244,7 @@ export function Email({ p, commit, notify, busy }: ProjectProps) {
             </button>
           </div>
         ) : (
-          <p className="cor-intro">Edit the draft, then copy it into your email app.</p>
+          <p className="cor-intro">Your edits save automatically in this browser.</p>
         )}
         <div className="form-stack">
           <label>
@@ -259,7 +259,7 @@ export function Email({ p, commit, notify, busy }: ProjectProps) {
           <label>
             Message
             <textarea
-              rows={13}
+              rows={11}
               maxLength={60000}
               disabled={regenerating}
               value={draft.body}
@@ -429,7 +429,7 @@ export function Replies({ p, commit, busy, matchReply }: ProjectProps) {
                 : `Suggestions from ${engineLabel(engine)}`}
           </p>
           <p className="cor-intro">
-            Check each suggestion before applying it. Leave an answer blank to skip it, or keep a partial
+            Edit each suggestion before applying it. Leave an answer blank to skip it, or keep a partial
             answer open.
           </p>
           {open.map((r, i) => (
@@ -485,70 +485,79 @@ export function Replies({ p, commit, busy, matchReply }: ProjectProps) {
       </div>
     )
   return (
-    <div className="split cor-flow">
-      <section className="panel">
-        <h2 ref={heading} tabIndex={-1}>
-          Client reply
-        </h2>
-        <p className="cor-intro">
-          {open.length
-            ? 'Paste the response to match answers to open questions. You’ll review each match before applying it.'
-            : 'There are no open questions. You can still save a reply to project history.'}
-        </p>
-        {!matching && !busy && open.length > 0 && (
-          <TutorialTip page="replies" projectId={p.id} onUseExample={(text) => {
-            setReply(text)
-            setMatches({})
-            setError('')
-          }} />
-        )}
-        <label htmlFor="client-reply">Reply text</label>
-        <textarea
-          id="client-reply"
+    <>
+      {open.length > 0 && (
+        <TutorialTip
+          page="replies"
+          projectId={p.id}
           disabled={matching || busy}
-          placeholder="Paste your client’s reply here…"
-          rows={10}
-          maxLength={16000}
-          value={reply}
-          onChange={(e) => {
-            setReply(e.target.value)
+          onUseExample={(text) => {
+            setReply(text)
             setMatches({})
             setError('')
           }}
         />
-        {currentApproval(p) && <p className="helper">Saving a reply keeps your approved scope unchanged.</p>}
-        {error && (
-          <p className="error" role="alert">
-            {error}
+      )}
+      <div className="split cor-flow">
+        <section className="panel">
+          <h2 ref={heading} tabIndex={-1}>
+            Client reply
+          </h2>
+          <p className="cor-intro">
+            {open.length
+              ? 'BriefReady keeps the original response with the answers you approve.'
+              : 'There are no open questions. You can still save a reply to project history.'}
           </p>
-        )}
-        <div className="form-actions">
-          {matching && (
-            <button className="btn flat" onClick={() => currentRequest.current?.abort()}>
-              Stop matching
-            </button>
+          <label htmlFor="client-reply">Reply text</label>
+          <textarea
+            id="client-reply"
+            disabled={matching || busy}
+            placeholder="Paste your client’s reply here…"
+            rows={10}
+            maxLength={16000}
+            value={reply}
+            onChange={(e) => {
+              setReply(e.target.value)
+              setMatches({})
+              setError('')
+            }}
+          />
+          {currentApproval(p) && (
+            <p className="helper">Saving a reply keeps your approved scope unchanged.</p>
           )}
-          <button className="btn primary" disabled={!reply.trim() || busy || matching} onClick={review}>
-            {matching ? (
-              <>
-                <LoaderCircle size={16} className="loading" />
-                Matching answers…
-              </>
-            ) : open.length ? (
-              <>
-                <Sparkles size={16} />
-                Match answers
-              </>
-            ) : (
-              <>
-                <History size={16} />
-                Save reply
-              </>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            {matching && (
+              <button className="btn flat" onClick={() => currentRequest.current?.abort()}>
+                Stop matching
+              </button>
             )}
-          </button>
-        </div>
-      </section>
-      <QuestionList p={p} />
-    </div>
+            <button className="btn primary" disabled={!reply.trim() || busy || matching} onClick={review}>
+              {matching ? (
+                <>
+                  <LoaderCircle size={16} className="loading" />
+                  Matching answers…
+                </>
+              ) : open.length ? (
+                <>
+                  <Sparkles size={16} />
+                  Match answers
+                </>
+              ) : (
+                <>
+                  <History size={16} />
+                  Save reply
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+        <QuestionList p={p} />
+      </div>
+    </>
   )
 }

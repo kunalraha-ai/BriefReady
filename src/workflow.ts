@@ -1,4 +1,4 @@
-import { draftEmail } from './analysis.ts'
+import { draftEmail } from './email.ts'
 import { checklist } from './checklist.ts'
 import { currentApproval, padded, questions, versionOf } from './model.ts'
 import type { Approval, Command, Entry, Material, Project, Requirement } from './model.ts'
