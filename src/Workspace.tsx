@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleCheck,
   CircleHelp,
+  ScanLine,
   Download,
   FileCheck2,
   FileText,
@@ -41,6 +42,7 @@ import {
 import { checklist } from './checklist'
 import { Email, Replies } from './Correspondence'
 import { TutorialTip } from './Tutorial'
+import { CodeReview, type CodeScan } from './CodeReview'
 
 const tabs = [
   ['requirements', 'Requirements', ListChecks],
@@ -49,6 +51,7 @@ const tabs = [
   ['materials', 'Materials', Package],
   ['scope', 'Scope approval', FileCheck2],
   ['checklist', 'Checklist', FileText],
+  ['verification', 'Code verification', ScanLine],
   ['history', 'History', History],
 ] as const
 const classifications: Requirement['status'][] = ['Confirmed', 'Unclear', 'Missing']
@@ -240,6 +243,8 @@ function FormError({ message }: { message: string }) {
 
 export function Workspace(props: ProjectProps & { section: Section }) {
   const { p, section, download, busy } = props
+  // Workspace is keyed by project ID. Source evidence never enters the persisted Project.
+  const [scan, setScan] = useState<CodeScan | null>(null)
   const [brief, setBrief] = useState(false)
   const [excerpt, setExcerpt] = useState('')
   const [snapshot, setSnapshot] = useState<Approval>()
@@ -299,6 +304,8 @@ export function Workspace(props: ProjectProps & { section: Section }) {
           <Materials {...props} />
         ) : section === 'scope' ? (
           <Scope {...props} selected={snapshot} setSelected={setSnapshot} />
+        ) : section === 'verification' ? (
+          <CodeReview project={p} scan={scan} onChange={setScan} />
         ) : section === 'history' ? (
           <Timeline {...props} />
         ) : section === 'checklist' ? (

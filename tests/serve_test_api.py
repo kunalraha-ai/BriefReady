@@ -12,5 +12,9 @@ if __name__ == "__main__":
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         print(listener.getsockname()[1], flush=True)
-        server = uvicorn.Server(uvicorn.Config("api.ai:app", log_level="error"))
+        from api.ai import app
+        from backend.github_mcp import get_http_client
+        from tests.github_browser_fixture import get_test_client
+        app.dependency_overrides[get_http_client] = get_test_client
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
         server.run(sockets=[listener])

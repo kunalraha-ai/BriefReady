@@ -49,7 +49,7 @@ export type Project = {
   nextReq?: number
   nextMat?: number
 }
-export type Section = 'requirements' | 'email' | 'replies' | 'materials' | 'scope' | 'history' | 'checklist'
+export type Section = 'requirements' | 'email' | 'replies' | 'materials' | 'scope' | 'history' | 'checklist' | 'verification'
 export type ProjectProps = {
   p: Project
   commit: (command: Command, toast?: string) => Promise<boolean>

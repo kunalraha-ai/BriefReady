@@ -1,0 +1,23 @@
+.code-review { display: grid; gap: 24px; min-width: 0; }
+.code-review-intro { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.code-review-intro h2 { font-size: clamp(24px, 3.3cqi, 34px); margin: 3px 0 5px; }
+.code-review-intro p, .code-review-lifecycle { color: var(--muted); font-size: 13px; }
+.code-review-emblem { width: 48px; height: 48px; flex: 0 0 auto; display: grid; place-items: center; color: var(--ice); border: 1px solid #d4dffd; border-radius: 14px; background: var(--tint); }
+.code-review-kicker { font-size: 10px; line-height: 1.4; font-weight: 680; letter-spacing: .11em; text-transform: uppercase; color: #4b608c; }
+.code-review-source { border: 1px solid var(--line); border-radius: var(--project-radius); box-shadow: var(--project-shadow); overflow: hidden; min-width: 0; }
+.code-review-source-head, .code-review-input, .code-review-lifecycle { padding: 19px clamp(14px, 3cqi, 25px); }
+.code-review-source-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.code-review-source-head h3 { font-size: 18px; margin-top: 5px; }
+.code-review-switch { display: flex; flex-wrap: wrap; padding: 3px; gap: 3px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.code-review-switch button { display: inline-flex; align-items:center; justify-content:center; gap: 6px; padding: 7px 12px; border-radius: 7px; color: var(--muted); font-size: 13px; font-weight: 570; }
+.code-review-switch button[aria-pressed=true] { color: var(--ice); background: white; box-shadow: var(--outline-shadow); }
+.code-review-switch button:enabled:hover { color: var(--paper); }
+.code-review-input { min-width: 0; }
+.code-review-lifecycle { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; font-size:12px; padding-top:0; }
+.code-review-lifecycle span { display:flex; align-items:baseline; gap:6px; }
+.code-review-report { display:grid; gap: 10px; min-width:0; }
+@container workspace (max-width: 530px) {
+  .code-review-switch { width:100%; }
+  .code-review-switch button { flex:1; min-height:40px; }
+  .code-review-intro { align-items:flex-start; }
+}
