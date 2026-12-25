@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daybreak Bakery | Today’s bake</title>
+  <link rel="stylesheet" href="src/bakery.css">
+  <script src="src/catalog.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#bakes">Skip to today’s bake</a>
+  <header><span class="sun" aria-hidden="true">✷</span> Daybreak Bakery</header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow">The counter / Daily selection</p>
+      <h1>Today’s bake.</h1>
+      <p>Slow mornings, warm loaves, and a little something sweet.</p>
+    </div>
+    <section id="bakes" aria-label="Bakery product catalog">
+      <div class="filters" role="group" aria-label="Filter by bake type" hidden>
+        <button type="button" data-filter="all" aria-pressed="true">All bakes</button>
+        <button type="button" data-filter="bread" aria-pressed="false">Bread</button>
+        <button type="button" data-filter="pastry" aria-pressed="false">Pastry</button>
+      </div>
+      <p class="count" role="status" hidden></p>
+      <div class="product-catalog">
+        <article data-kind="bread">
+          <p class="eyebrow">01 / Bread</p><h2>Country sourdough</h2>
+          <p>A slow-fermented loaf with a crisp, dark crust.</p><strong>₹240 / loaf</strong>
+        </article>
+        <article data-kind="pastry">
+          <p class="eyebrow">02 / Pastry</p><h2>Cardamom knot</h2>
+          <p>Soft, buttery dough rolled with freshly ground spice.</p><strong>₹110 / piece</strong>
+        </article>
+        <article data-kind="bread">
+          <p class="eyebrow">03 / Bread</p><h2>Olive focaccia</h2>
+          <p>Black olives, rosemary and flakes of sea salt.</p><strong>₹160 / slice</strong>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer>Daybreak Bakery · Sample storefront</footer>
+</body>
+</html>
