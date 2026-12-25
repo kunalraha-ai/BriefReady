@@ -5,3 +5,17 @@
 .codebase-upload p {font-size:13px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
 .codebase-upload p:empty {display:none}
 .codebase-upload .codebase-upload-error {color:var(--danger)}
+.zip-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:4px}
+.zip-sample,.zip-drop {display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:16px;min-width:0;border-radius:12px}
+.zip-sample {border:1px solid #d7dffb;background:var(--tint);cursor:grab}
+.zip-sample:active {cursor:grabbing}
+.zip-sample-head {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;color:#60729d}
+.zip-sample strong,.zip-drop strong {font-size:15px;overflow-wrap:anywhere}
+.zip-sample .btn,.zip-drop .btn {margin-top:auto;min-height:40px}
+.zip-sample p,.zip-drop p {margin-bottom:6px}
+.zip-drop {border:1.5px dashed #aeb8cf;background:#fff}
+.zip-drop>svg {color:var(--ice)}
+.zip-drop-active {border-color:var(--focus);background:var(--tint);box-shadow:inset 0 0 0 1px var(--focus)}
+.zip-scan-feedback {display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.zip-scan-feedback:has(p:empty):not(:has(button)) {display:none}
+@media (pointer:coarse) {.zip-sample .btn,.zip-drop .btn {min-height:44px}}

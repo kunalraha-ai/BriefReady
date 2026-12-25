@@ -218,7 +218,7 @@ const faq = [
   ],
   [
     'Can I try BriefReady without a client brief?',
-    'Yes. Open the dashboard, choose New project, then select Use demo email. The Replies page has a matching demo reply. Neither is added until you choose it.',
+    'Yes. Try the bakery tutorial to work through a sample brief, a client reply and an incomplete website ZIP, all from your browser. Or choose New project → Use demo email in the dashboard.',
   ],
   [
     'Where does my project data go?',
@@ -380,6 +380,7 @@ export default function Landing() {
               Watch demo
             </button>
           </div>
+          <a href="#/dashboard/bakery" className="bakery-entry"><BookOpen size={16} aria-hidden="true" /> Try the bakery tutorial <ArrowRight size={14} aria-hidden="true" /></a>
         </div>
         <button
           className="motion"

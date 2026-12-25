@@ -29,13 +29,13 @@ import { createProject, messageOf, useWorkspace } from './api'
 import { Dashboard, type View } from './Dashboard'
 import { listProjects } from './database'
 import { Workspace } from './Workspace'
-import { TutorialTip } from './Tutorial'
+import { demoBrief, isBakeryBrief, TutorialTip } from './Tutorial'
 import './workspace.css'
 
-function NewProject({ add, close }: { add: (p: Project) => void; close: () => void }) {
-  const [name, setName] = useState('')
-  const [client, setClient] = useState('')
-  const [brief, setBrief] = useState('')
+function NewProject({ add, close, bakery = false }: { add: (p: Project) => void; close: () => void; bakery?: boolean }) {
+  const [name, setName] = useState(bakery ? 'Bakery website' : '')
+  const [client, setClient] = useState(bakery ? 'Alex' : '')
+  const [brief, setBrief] = useState(bakery ? demoBrief : '')
   const [error, setError] = useState('')
   const [running, setRunning] = useState(false)
   const active = useRef<AbortController | undefined>(undefined)
@@ -74,6 +74,7 @@ function NewProject({ add, close }: { add: (p: Project) => void; close: () => vo
       {!running && (
         <TutorialTip
           page="create"
+          bakery={isBakeryBrief(brief)}
           onUseExample={(text) => {
             setName((old) => old || 'Bakery website')
             setClient((old) => old || 'Alex')
@@ -148,7 +149,7 @@ function NewProject({ add, close }: { add: (p: Project) => void; close: () => vo
   )
 }
 
-type Overlay = 'none' | 'nav' | 'find' | 'create' | 'demo' | 'keys' | 'storage'
+type Overlay = 'none' | 'bakery' | 'nav' | 'find' | 'create' | 'demo' | 'keys' | 'storage'
 
 const nav = [
   ['dashboard', 'Dashboard', LayoutDashboard],
@@ -259,7 +260,7 @@ function usePreference<T>(key: string, initial: T) {
 function App() {
   const [route, setRoute] = useState(location.hash)
   const [toast, setToast] = useState('')
-  const [overlay, open] = useState<Overlay>('none')
+  const [overlay, open] = useState<Overlay>(() => location.hash === '#/dashboard/bakery' ? 'bakery' : 'none')
   const [collapsed, collapse] = usePreference('br:collapsed', false)
   const [starred, setStarred] = usePreference<string[]>('br:starred', [])
   const [others, setOthers] = useState<ProjectSummary[]>([])
@@ -270,7 +271,13 @@ function App() {
   const home = !['project', 'dashboard'].includes(area)
   const view: View = id === 'starred' || id === 'activity' ? id : 'dashboard'
   const pageName = nav.find((n) => n[0] === view)![1]
-  const close = () => open('none')
+  const close = () => {
+    open('none')
+    if (location.hash === '#/dashboard/bakery') {
+      history.replaceState(history.state, '', '#/dashboard')
+      setRoute('#/dashboard')
+    }
+  }
   const notify = useCallback((msg: string) => {
     clearTimeout(time.current)
     setToast(msg)
@@ -284,7 +291,7 @@ function App() {
   useEffect(() => {
     function onChange() {
       setRoute(location.hash)
-      open('none')
+      open(location.hash === '#/dashboard/bakery' ? 'bakery' : 'none')
       setToast('')
     }
     window.addEventListener('hashchange', onChange)
@@ -392,6 +399,10 @@ function App() {
         {summaries.length === 0 && <p>Your recent projects will appear here.</p>}
       </div>
       <div className="side-bottom">
+        <button onClick={() => { location.hash = '#/dashboard/bakery' }}>
+          <Sparkles size={18} />
+          Try the bakery tutorial
+        </button>
         <button onClick={() => open('demo')}>
           <PlayCircle size={18} />
           Watch demo
@@ -542,8 +553,9 @@ function App() {
           )}
         </main>
       </div>
-      {overlay === 'create' && (
+      {(overlay === 'create' || overlay === 'bakery') && (
         <NewProject
+          bakery={overlay === 'bakery'}
           add={(p) => {
             close()
             location.hash = pathFor(p)

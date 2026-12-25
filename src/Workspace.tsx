@@ -41,7 +41,7 @@ import {
 } from './model'
 import { checklist } from './checklist'
 import { Email, Replies } from './Correspondence'
-import { TutorialTip } from './Tutorial'
+import { isBakeryBrief, TutorialTip } from './Tutorial'
 import { CodeReview, type CodeScan } from './CodeReview'
 
 const tabs = [
@@ -295,7 +295,7 @@ export function Workspace(props: ProjectProps & { section: Section }) {
       </div>
       <ProjectNav p={p} section={section || 'requirements'} />
       <div key={section} className="section-body">
-        {section !== 'replies' && <TutorialTip page={section || 'requirements'} projectId={p.id} />}
+        {section !== 'replies' && <TutorialTip page={section || 'requirements'} projectId={p.id} bakery={isBakeryBrief(p.brief)} />}
         {section === 'email' ? (
           <Email {...props} />
         ) : section === 'replies' ? (
