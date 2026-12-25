@@ -103,6 +103,8 @@ async function exercise(page, url, width) {
   // Chromium contexts may grant clipboard access inconsistently. Exercise the fallback explicitly.
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.goto(url)
+  await page.getByRole('heading', { name: /From client brief\s+to clear scope\./, level: 1 }).waitFor()
+  assert.equal(await page.getByText('AI-powered project scoping', { exact: true }).count(), 0)
   await button('Enable background motion').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await fit()
