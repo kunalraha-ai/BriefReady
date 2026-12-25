@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="524" viewBox="0 0 1200 524" role="img" aria-labelledby="title desc">
   <title id="title">BriefReady system architecture</title>
-  <desc id="desc">The browser contains the React interface, workflow state and IndexedDB. Two inference requests go to the Vercel function, which uses the Gnani Evon API with a server secret or local rules as fallback. Validated findings return to the browser, where human review, approvals and exports occur.</desc>
+  <desc id="desc">The browser contains the React interface, workflow state and IndexedDB. Two inference requests go to the Vercel function, which runs FastAPI and uses the Gnani Evon API with a server secret or local rules as fallback. Validated findings return to the browser, where human review, approvals and exports occur.</desc>
   <defs>
     <linearGradient id="back" x2="0" y2="1">
       <stop stop-color="#0d1420"/><stop offset="1" stop-color="#080b12"/>
@@ -55,7 +55,7 @@
 
   <rect x="571" y="142" width="274" height="70" rx="9" class="box"/>
   <text x="708" y="165" class="box-title" text-anchor="middle">POST /api/ai</text>
-  <text x="708" y="185" class="detail" text-anchor="middle">Zod request validation</text>
+  <text x="708" y="185" class="detail" text-anchor="middle">FastAPI · Pydantic validation</text>
   <text x="708" y="200" class="detail" text-anchor="middle">Create project or match reply</text>
   <path d="M708 213 V241" class="arrow"/>
   <rect x="571" y="243" width="274" height="73" rx="9" class="accent"/>
