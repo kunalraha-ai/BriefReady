@@ -61,6 +61,9 @@ The application combines evidence-linked requirement extraction and client reply
 | Materials tracker | Records promised, received, reviewed and missing client assets. |
 | Scope approval | Captures an approved, versioned snapshot of the requirements and materials. |
 | Markdown export | Previews and downloads a portable `checklist.md` for the current or an approved scope. |
+| Codebase ZIP | Reads a source-only ZIP in a dedicated browser worker without running the uploaded code. |
+| Requirement-to-code verification | Compares the working or approved scope with source excerpts and shows actionable file:line references, partial coverage and cases requiring review. |
+| Limited GitHub MCP integration | Reads only explicitly selected files from one repository and pinned commit using GitHub’s remote MCP server. |
 | Project workspace and history | Keeps original briefs, drafts, client replies, revisions, approvals and export events accessible. |
 
 ## Architecture
@@ -76,6 +79,29 @@ The application combines evidence-linked requirement extraction and client reply
 3. Requirements, questions and materials return to the browser. IndexedDB stores the project. The browser handles edits, drafts, history, review and exports.
 4. A pasted client reply goes to the same endpoint with the currently open questions. Suggestions are reviewed by the user before they are saved.
 5. Confirming a scope stores an approval snapshot. Later revisions keep that version available, and each version can be exported as Markdown.
+
+### Round 3: from scope to code evidence
+
+Open a project and choose **Code verification**. You can scan your own ZIP without an account or API key, or explicitly authorize a one-time GitHub read. Scans are not stored in IndexedDB. Leaving the current project, switching sources, clearing the scan, or refreshing clears the source excerpts. Changing tabs within the same open project retains a completed scan. This review never changes the client's scope or approvals.
+
+```mermaid
+flowchart LR
+  ZIP[Source ZIP] --> W[Isolated browser worker]
+  S[Approved snapshot or working scope] --> M[Local requirement matcher]
+  W --> E[Ephemeral file and line excerpts]
+  U[One repo, commit and selected paths] --> F[FastAPI GitHub scan]
+  F -->|Read-only MCP| GH[GitHub get_file_contents]
+  GH -->|Selected source lines| F
+  F --> E
+  E --> M
+  M --> R[Evidence, limits and human review]
+```
+
+**ZIP review.** Choose a UTF-8 source ZIP up to 12 MiB. The worker reads supported ZIP32 stored or deflated text sources; it skips dependencies, generated output, common sensitive files and unsupported formats. It caps file size, directory entries, total decompressed bytes, evidence lines and runtime. It does not unpack to disk, install packages, build the project, contact an AI model or execute the source. Secret filters are best-effort: choose source-only inputs, never credential archives.
+
+**Requirement evidence.** The report opens on the latest approved scope (or the draft if unapproved). Select an older approval or the current working scope, filter findings and open a requirement to inspect its exact snippets. **Evidence found** is a textual implementation lead; **Needs review** flags ambiguous, partial or non-code evidence; **Not located** means not found *in this input*, never that the feature is absent. **Not scanned** is distinct from an empty match. No finding certifies runtime behavior or replaces a test.
+
+**GitHub review.** Choose **GitHub MCP**, specify one repository, a full commit SHA and up to eight exact file paths, then explicitly authorize a read. Use a short-lived fine-grained token restricted to that repository and **Contents: read-only**. BriefReady’s server transmits it to GitHub's fixed official MCP endpoint for this request only; it does not save it or send it to a model. GitHub is the only networked source. If the provider cannot return an exact path-and-commit-bound source resource, the file is skipped rather than trusted. See the [GitHub MCP guide](docs/github-mcp.md) for supported paths, limits, permissions and deployment considerations.
 
 ### Technology stack
 
@@ -105,7 +131,7 @@ python -m pip install -r requirements.txt
 npm ci
 ```
 
-Open the included `.env` file. If working from a Git clone, copy `.env.example` to `.env` first.
+For optional live inference, copy `.env.example` to a private local `.env` file. No credential file is shipped.
 
 ```dotenv
 BRIEFREADY_LLM_PROVIDER=gnani
@@ -128,7 +154,7 @@ Open a second terminal in the repository root and start Vite.
 npm run dev
 ```
 
-Open the URL printed by Vite. It forwards `/api/ai` to FastAPI on port 8000. If you use a different Uvicorn port, set `BRIEFREADY_API_PORT` to that port before starting Vite. A blank workspace is presented on the first visit. The rules fallback keeps the demo usable without a configured API key, and each analysis identifies the engine that produced the result.
+Open the URL printed by Vite. It forwards `/api/ai` and `/api/github_scan` to FastAPI on port 8000. If you use a different Uvicorn port, set `BRIEFREADY_API_PORT` to that port before starting Vite. A blank workspace is presented on the first visit. The rules fallback keeps the demo usable without a configured API key, and each analysis identifies the engine that produced the result.
 
 ### Judge walkthrough
 
@@ -139,6 +165,7 @@ Open the URL printed by Vite. It forwards `/api/ai` to FastAPI on port 8000. If 
 5. Under **Materials**, move the promised logo to Received and then Reviewed to simulate the handoff.
 6. Open **Scope approval**, review the project and confirm version 1.
 7. Download `checklist.md` and explore **History** to review the recorded decisions.
+8. Open **Code verification**, choose a source ZIP and expand a requirement to see available file and line evidence. Switch scope versions to compare, or choose **Clear scan** to discard it. Use the optional GitHub route with a repo you are authorized to read.
 
 The translucent guides appear only in the relevant project screens. Demo content is inserted on request.
 
@@ -149,7 +176,7 @@ The repository includes [`vercel.json`](vercel.json) with the Vite preset, build
 1. Push the project to a GitHub repository. Keep your real `.env` file untracked.
 2. Import the repository into Vercel and select the **Vite** framework preset.
 3. In **Project Settings → Environment Variables**, add `GNANI_API_KEY` and mark it as sensitive.
-4. Deploy the project. Vercel builds the static frontend into `dist/` and serves the FastAPI app in `api/ai.py` at `/api/ai`. The Python function installs its dependencies from `requirements.txt`. See the [Vercel Python function documentation](https://vercel.com/docs/functions/runtimes/python/api-directory).
+4. Deploy the project. Vercel builds the static frontend into `dist/` and serves the FastAPI app in `api/ai.py` at `/api/ai`. The separate `api/github_scan.py` entry serves `POST /api/github_scan`. Local Uvicorn serves both routes. The Python function installs its dependencies from `requirements.txt`. See the [Vercel Python function documentation](https://vercel.com/docs/functions/runtimes/python/api-directory).
 5. Run the demo brief and reply. The Requirements and Replies screens display the analysis engine used. With valid credentials and successful provider responses, they identify Gnani Evon v3.5.
 
 | Environment variable | Default | Purpose |
@@ -204,10 +231,13 @@ BriefReady-Vercel/
 
 ```bash
 npm test
+npm run test:code
 npm run build
 npx playwright install chromium
 npm run test:browser
 ```
+
+The new tests cover ZIP intake/limits, matching, immutable snapshots and the read-only MCP protocol. The browser suite uses the production build and a real local API, mocking only the external GitHub transport for its GitHub path. It needs no real PAT, does not send ZIPs anywhere and does not validate live GitHub access.
 
 The tests use simulated provider responses or local rules and exercise brief analysis, reply matching, evidence links, material tracking, approval snapshots, persistence, checklist downloads and desktop/mobile workflows. Live inference requires a valid Gnani key.
 

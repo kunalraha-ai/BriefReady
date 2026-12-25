@@ -4,6 +4,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
+    "api/github_scan.py": {
+      "maxDuration": 30,
+      "includeFiles": "backend/**/*.py"
+    },
     "api/ai.py": {
       "maxDuration": 90,
       "includeFiles": "backend/**/*.py"
