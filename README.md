@@ -164,7 +164,7 @@ Open the URL printed by Vite. It forwards `/api/ai` and `/api/github_scan` to Fa
 4. Open **Replies → Use demo reply → Match answers**. Review the proposed answers and select **Apply answers**. Resolve any remaining questions using the tutorial or your own explicit fictional decisions.
 5. Under **Materials**, inspect the promised logo and keep it Promised. The sample does not include a client logo; scope approval can record that outstanding item.
 6. Open **Scope approval**, review the project and confirm version 1. The tutorial does not approve on your behalf.
-7. Open **Code verification → ZIP archive**. Drag the built-in `bakery-sample.zip` card onto the ZIP drop zone or select **Load sample ZIP**. No download, file picker, account, or token is needed for the sample.
+7. Open **Code verification → ZIP archive**. Drag the built-in `bakery-sample.zip` card onto the ZIP drop zone or select **Use demo ZIP**. No download, file picker, account, or token is needed for the sample.
 8. Inspect the findings and source references. The sample deliberately implements a responsive bakery product catalog but omits full contact and payment functionality. Expect a mixture of code evidence and gaps, not a completed implementation. Findings are real static text matches: actual status and wording depend on the scope extracted and confirmed. Inspect references and test behavior before making a delivery decision.
 9. Open **History** to see recorded decisions, then **Checklist** to export `checklist.md`. You can also clear the scan and repeat it, or select your own source-only ZIP.
 
