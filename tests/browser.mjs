@@ -6,8 +6,9 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { preview } from 'vite'
 import { sampleBrief } from './fixtures.ts'
+import { exerciseCodeReview } from './browser-code-review.mjs'
 
 async function withServer(run) {
   const api = spawn(process.env.PYTHON || 'python3', ['-m', 'tests.serve_test_api'], {
@@ -23,19 +24,18 @@ async function withServer(run) {
         throw new Error('FastAPI test server exited with code ' + code)
       }),
     ])
-    vite = await createServer({
-      server: {
+    vite = await preview({
+      preview: {
         host: '127.0.0.1',
         port: 0,
-        proxy: { '/api/ai': { target: 'http://127.0.0.1:' + port } },
+        proxy: { '/api/ai': { target: 'http://127.0.0.1:' + port }, '/api/github_scan': { target: 'http://127.0.0.1:' + port } },
       },
       logLevel: 'error',
     })
-    await vite.listen()
     await run('http://127.0.0.1:' + vite.httpServer.address().port)
   } finally {
     try {
-      await vite?.close()
+      if (vite) await new Promise(resolve => vite.httpServer.close(resolve))
     } finally {
       lines.close()
       api.kill()
@@ -46,7 +46,8 @@ async function withServer(run) {
 
 async function exercise(page, url, width) {
   const errors = []
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(15000)
+  page.setDefaultNavigationTimeout(30000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
@@ -344,6 +345,7 @@ async function exercise(page, url, width) {
   await page.keyboard.press('Enter')
   await page.getByRole('heading', { name: sampleBrief.name, level: 1 }).waitFor()
   console.log(width, 'Dashboard filtering, layouts, starred projects, activity and quick search passed.')
+  await exerciseCodeReview({page, tab, button, fit, project, otherId: shop.id})
   assert.deepEqual(errors, [])
   console.log(width, 'Custom brief, manual edits and browser error checks passed.')
 }
