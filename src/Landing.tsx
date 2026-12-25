@@ -358,10 +358,6 @@ export default function Landing() {
           <span className="orb orb-b" />
         </div>
         <div className="hero-copy">
-          <span className="eyebrow">
-            <Sparkles size={16} />
-            AI-powered project scoping
-          </span>
           <h1>
             From client brief
             <br />

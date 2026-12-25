@@ -32,7 +32,7 @@ const walkthrough: readonly GuideStep[] = [
     action: 'Review the confirmed requirements and the still-pending logo. To practice recording a scope snapshot, select Approve scope v1 (or the current version), enter “Tutorial only: agreed scope; logo pending”, then Confirm approval.',
     lookFor: 'If approval is blocked, inspect the open questions first. Only confirm answers the brief or reply supports. You can still verify the current draft without approving it.' },
   { page: 'verification', label: 'Code verification', title: 'Put the bakery handoff to the test',
-    action: 'Choose ZIP archive. Drag bakery-sample.zip from its card into the drop zone, or select Load sample ZIP. BriefReady reads the bundled project right here; no download or file picker is needed.',
+    action: 'Choose ZIP archive. Drag bakery-sample.zip from its card into the drop zone, or select Use demo ZIP. BriefReady reads the bundled project right here; no download or file picker is needed.',
     lookFor: 'The handoff has a responsive product catalog, but no working contact form or Stripe checkout. Open the catalog row and check index.html near line 19; compare it with the contact and payment rows. A text match is a lead, not proof. Ask for the missing implementations, then rescan a revised ZIP.' },
   { page: 'history', label: 'History', title: 'Trace a decision back to Alex',
     action: 'Open the original brief and the saved reply in History. Compare “might need online payments” with Alex’s Stripe decision. If you approved a scope version, look for its event too.',

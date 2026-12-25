@@ -84,7 +84,8 @@ export async function exerciseBakeryDemo(page, url, width) {
   await next('Code verification')
   await report.getByText('No source scanned yet.').waitFor()
   const requestBoundary = requests.length
-  const load = button('Load sample ZIP')
+  const load = button('Use demo ZIP')
+  assert.match(await page.locator('[data-bakery-sample]').innerText(), /no contact form or Stripe checkout/)
   if (width < 500 && await page.evaluate(() => navigator.maxTouchPoints > 0)) await load.tap()
   else { await load.focus(); await page.keyboard.press('Enter') }
   await checkResults()
