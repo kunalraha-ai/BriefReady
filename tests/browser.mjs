@@ -1,20 +1,46 @@
 // Run with npm run test:browser after installing Chromium for Playwright.
 // Every browser context gets its own IndexedDB workspace.
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { sampleBrief } from './fixtures.ts'
 
 async function withServer(run) {
-  process.env.BRIEFREADY_LLM_PROVIDER = 'rules'
-  const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
-  await server.listen()
+  const api = spawn(process.env.PYTHON || 'python3', ['-m', 'tests.serve_test_api'], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  const lines = createInterface({ input: api.stdout })
+  const exited = once(api, 'exit')
+  let vite
   try {
-    const port = server.httpServer.address().port
-    await run('http://127.0.0.1:' + port)
+    const [port] = await Promise.race([
+      once(lines, 'line', { signal: AbortSignal.timeout(8000) }),
+      exited.then(([code]) => {
+        throw new Error('FastAPI test server exited with code ' + code)
+      }),
+    ])
+    vite = await createServer({
+      server: {
+        host: '127.0.0.1',
+        port: 0,
+        proxy: { '/api/ai': { target: 'http://127.0.0.1:' + port } },
+      },
+      logLevel: 'error',
+    })
+    await vite.listen()
+    await run('http://127.0.0.1:' + vite.httpServer.address().port)
   } finally {
-    await server.close()
+    try {
+      await vite?.close()
+    } finally {
+      lines.close()
+      api.kill()
+      await exited
+    }
   }
 }
 
@@ -38,20 +64,31 @@ async function exercise(page, url, width) {
     await dialog.getByRole('button', { name, exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
   }
-  const fit = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+  const fit = async () =>
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   const project = async () => {
     const id = new URL(page.url()).hash.split('/')[2]
     assert.ok(id, 'Expected a project URL')
-    return page.evaluate((projectId) => new Promise((resolve, reject) => {
-      const open = indexedDB.open('briefready-workspace', 1)
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const db = open.result
-        const request = db.transaction('projects').objectStore('projects').get(projectId)
-        request.onsuccess = () => { db.close(); resolve(request.result) }
-        request.onerror = () => { db.close(); reject(request.error) }
-      }
-    }), id)
+    return page.evaluate(
+      (projectId) =>
+        new Promise((resolve, reject) => {
+          const open = indexedDB.open('briefready-workspace', 1)
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            const db = open.result
+            const request = db.transaction('projects').objectStore('projects').get(projectId)
+            request.onsuccess = () => {
+              db.close()
+              resolve(request.result)
+            }
+            request.onerror = () => {
+              db.close()
+              reject(request.error)
+            }
+          }
+        }),
+      id,
+    )
   }
   const download = async (name) => {
     const [file] = await Promise.all([page.waitForEvent('download'), button(name).click()])
@@ -271,6 +308,42 @@ async function exercise(page, url, width) {
   await button('Save reply').click()
   await savedReply()
   assert.deepEqual((await project()).requirements, shop.requirements)
+
+  // Both projects were created above. The workshop is approved and the shop is still in review.
+  await link('Dashboard').click()
+  const names = page.locator('.project-card h3')
+  await page.getByRole('combobox', { name: 'Sort projects' }).selectOption('Project name')
+  assert.deepEqual(await names.allTextContents(), [sampleBrief.name, shop.name])
+  await fit()
+  await page.getByRole('button', { name: /^Approved/ }).click()
+  assert.deepEqual(await names.allTextContents(), [sampleBrief.name])
+  await page.getByRole('searchbox', { name: 'Search projects' }).fill(shop.name)
+  await button('Clear search and filters').click()
+  assert.equal(await names.count(), 2)
+  await button('Grid view').click()
+  await button('Star ' + shop.name).click()
+  await page.reload()
+  await page.locator('.project-grid').waitFor()
+  assert.equal(await button('Unstar ' + shop.name).getAttribute('aria-pressed'), 'true')
+  await fit()
+  await button('List view').click()
+  await page.locator('.project-list').waitFor()
+  if (await button('Open navigation').isVisible()) await button('Open navigation').click()
+  await page.getByRole('link', { name: /^Starred/ }).click()
+  await page.getByRole('heading', { name: 'Starred projects' }).waitFor()
+  assert.deepEqual(await names.allTextContents(), [shop.name])
+  await button('Unstar ' + shop.name).click()
+  await link('Browse projects').click()
+  await link('View all').click()
+  await page.getByRole('heading', { name: 'Activity', exact: true }).waitFor()
+  const events = await page.locator('.activity-row .event-project').allTextContents()
+  assert.ok(events.includes(sampleBrief.name) && events.includes(shop.name))
+  await fit()
+  await page.keyboard.press('Control+k')
+  await dialog.getByRole('searchbox').fill(sampleBrief.client)
+  await page.keyboard.press('Enter')
+  await page.getByRole('heading', { name: sampleBrief.name, level: 1 }).waitFor()
+  console.log(width, 'Dashboard filtering, layouts, starred projects, activity and quick search passed.')
   assert.deepEqual(errors, [])
   console.log(width, 'Custom brief, manual edits and browser error checks passed.')
 }
