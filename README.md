@@ -158,16 +158,17 @@ Open the URL printed by Vite. It forwards `/api/ai` and `/api/github_scan` to Fa
 
 ### Judge walkthrough
 
-1. Select **Open dashboard → New project → Use demo email → Analyze brief**. The sample creates a fictional bakery website project.
-2. In **Requirements**, inspect a finding and its original evidence. Check the open questions.
-3. Open **Clarification email** to edit the generated questions, copy the email and save the draft.
-4. Open **Replies → Use demo reply → Match answers**. Review the proposed answers and select **Apply answers**.
-5. Under **Materials**, move the promised logo to Received and then Reviewed to simulate the handoff.
-6. Open **Scope approval**, review the project and confirm version 1.
-7. Download `checklist.md` and explore **History** to review the recorded decisions.
-8. Open **Code verification**, choose a source ZIP and expand a requirement to see available file and line evidence. Switch scope versions to compare, or choose **Clear scan** to discard it. Use the optional GitHub route with a repo you are authorized to read.
+1. On the landing page, select **Try the bakery tutorial** (or use **Open dashboard → New project → Use demo email**). Review the fictional bakery brief, then select **Analyze brief**.
+2. In **Requirements**, inspect the extracted requirements and their original evidence. Check the open questions.
+3. Open **Clarification email** to edit the generated questions and save the draft. Copy it if you like, but do not send it to anyone during the demo.
+4. Open **Replies → Use demo reply → Match answers**. Review the proposed answers and select **Apply answers**. Resolve any remaining questions using the tutorial or your own explicit fictional decisions.
+5. Under **Materials**, inspect the promised logo and keep it Promised. The sample does not include a client logo; scope approval can record that outstanding item.
+6. Open **Scope approval**, review the project and confirm version 1. The tutorial does not approve on your behalf.
+7. Open **Code verification → ZIP archive**. Drag the built-in `bakery-sample.zip` card onto the ZIP drop zone or select **Load sample ZIP**. No download, file picker, account, or token is needed for the sample.
+8. Inspect the findings and source references. The sample deliberately implements a responsive bakery product catalog but omits full contact and payment functionality. Expect a mixture of code evidence and gaps, not a completed implementation. Findings are real static text matches: actual status and wording depend on the scope extracted and confirmed. Inspect references and test behavior before making a delivery decision.
+9. Open **History** to see recorded decisions, then **Checklist** to export `checklist.md`. You can also clear the scan and repeat it, or select your own source-only ZIP.
 
-The translucent guides appear only in the relevant project screens. Demo content is inserted on request.
+The tutorial inserts fictional content only on request and uses the same project, approval, and isolated ZIP scan paths as other work. The built-in sample archive is scanned locally; its contents are never executed or uploaded. GitHub MCP is optional and not required to finish the tutorial. See the [sample project notes](docs/bakery-demo.md) for its intentional omissions and reproducible ZIP build.
 
 ## Deploy to Vercel
 

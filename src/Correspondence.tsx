@@ -1,4 +1,4 @@
-import { TutorialTip } from './Tutorial'
+import { isBakeryBrief, TutorialTip } from './Tutorial'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -486,9 +486,10 @@ export function Replies({ p, commit, busy, matchReply }: ProjectProps) {
     )
   return (
     <>
-      {open.length > 0 && (
+      {(open.length > 0 || isBakeryBrief(p.brief)) && (
         <TutorialTip
           page="replies"
+          bakery={isBakeryBrief(p.brief)}
           projectId={p.id}
           disabled={matching || busy}
           onUseExample={(text) => {

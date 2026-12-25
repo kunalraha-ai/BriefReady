@@ -10,7 +10,7 @@
     "test": "python3 -m unittest discover -s tests",
     "test:browser": "node --experimental-strip-types tests/browser.mjs",
     "pretest:browser": "npm run build",
-    "test:code": "node --test tests/codebase-scan.test.mjs tests/requirement-verification.test.mjs"
+    "test:code": "node --test tests/codebase-scan.test.mjs tests/requirement-verification.test.mjs tests/bakery-sample.test.mjs"
   },
   "dependencies": {
     "lucide-react": "0.562.0",

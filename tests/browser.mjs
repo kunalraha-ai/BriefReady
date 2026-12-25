@@ -9,6 +9,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { sampleBrief } from './fixtures.ts'
 import { exerciseCodeReview } from './browser-code-review.mjs'
+import { exerciseBakeryDemo } from './bakery-demo-browser.mjs'
 
 async function withServer(run) {
   const api = spawn(process.env.PYTHON || 'python3', ['-m', 'tests.serve_test_api'], {
@@ -354,19 +355,23 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   for (const width of [1312, 375]) {
     await withServer(async (url) => {
-      const page = await browser.newPage({
-        viewport: { width, height: 850 },
-        reducedMotion: 'reduce',
-        acceptDownloads: true,
-      })
-      try {
-        await exercise(page, url, width)
-      } catch (error) {
-        console.error('Workflow failed at', width, 'px on', page.url())
-        console.error((await page.locator('body').innerText()).slice(-1800))
-        throw error
-      } finally {
-        await page.close()
+      const scenarios = process.argv.includes('--bakery-only') ? [exerciseBakeryDemo] : [exercise, exerciseBakeryDemo]
+      for (const scenario of scenarios) {
+        const page = await browser.newPage({
+          viewport: { width, height: 850 },
+          reducedMotion: 'reduce',
+          acceptDownloads: true,
+          hasTouch: scenario === exerciseBakeryDemo && width < 500,
+        })
+        try {
+          await scenario(page, url, width)
+        } catch (error) {
+          console.error('Workflow failed:', scenario.name, width, 'px on', page.url())
+          console.error((await page.locator('body').innerText()).slice(-1800))
+          throw error
+        } finally {
+          await page.close()
+        }
       }
     })
   }

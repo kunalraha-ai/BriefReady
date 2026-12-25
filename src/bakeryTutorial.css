@@ -1,0 +1,58 @@
+/* The hands-on guide uses the same cards and color tokens as the workspace. */
+.bakery-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 10px;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 560;
+}
+.bakery-entry:hover, .bakery-next:hover, .bakery-trail a:hover { text-decoration: underline; }
+.bakery-kicker {
+  color: #455984;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin: 0 28px 5px 0;
+}
+.bakery-kicker span { padding-inline: 2px; }
+.page-guide .page-guide-content .bakery-look {
+  margin-top: 5px;
+  color: #43516d;
+}
+.bakery-trail {
+  border-top: 1px solid #d4dff5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 12px;
+  padding-top: 5px;
+  color: #344b7e;
+  font-size: 12px;
+}
+.bakery-trail summary, .bakery-next { min-height: 34px; font-weight: 600; }
+.bakery-trail summary { cursor: pointer; line-height: 34px; }
+.bakery-next { display: inline-flex; align-items: center; gap: 5px; color: #324fbd; }
+.bakery-trail ol { margin: 5px 0 8px; padding-left: 1.6em; }
+.bakery-trail li { line-height: 1.8; }
+.bakery-trail li[aria-current] { font-weight: 700; color: #203969; }
+.bakery-trail li a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 560px) {
+  .bakery-trail summary, .bakery-next { min-height: 42px; }
+  .bakery-trail summary { line-height: 42px; }
+  .bakery-trail li a { display: inline-block; padding-block: 3px; }
+}
+.bakery-followup { font-size: 12px; margin-top: 7px; }
+.bakery-followup summary { color: #354e88; cursor: pointer; min-height: 30px; line-height: 1.5; padding-block: 5px; }
+.bakery-followup blockquote { border-left: 2px solid #afc0ec; margin: 6px 0; padding: 3px 12px; color: #394765; }
+.bakery-trail-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; }
+.bakery-shortcut { display: inline-flex; align-items: center; min-height: 34px; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 560px) {
+  .bakery-shortcut { min-height: 42px; }
+}
