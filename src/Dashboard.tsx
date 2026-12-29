@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow,
   ArrowUpRight,
@@ -11,11 +11,13 @@ import {
   Plus,
   Search,
   Star,
+  Trash2,
   X,
 } from 'lucide-react'
 import { dateLabel, distance, pathFor, type ProjectSummary } from './model'
-import { activityIcons, Badge, ProjectIcon } from './shared'
+import { activityIcons, Badge, Modal, ProjectIcon } from './shared'
 import { Form } from './Forms'
+import { messageOf } from './api'
 import './dashboard.css'
 
 export const categories = ['All projects', 'In review', 'Ready for approval', 'Approved'] as const
@@ -67,7 +69,7 @@ function Folders() {
   )
 }
 
-function ProjectRow({ p, starred, toggle }: { p: ProjectSummary } & Stars) {
+function ProjectRow({ p, starred, toggle, requestDelete, busy }: { p: ProjectSummary; requestDelete: (p: ProjectSummary) => void; busy: boolean } & Stars) {
   const marked = starred.includes(p.id)
   return (
     <article className="project-card">
@@ -105,6 +107,7 @@ function ProjectRow({ p, starred, toggle }: { p: ProjectSummary } & Stars) {
         </time>
         <ArrowUpRight size={16} className="card-go" />
       </a>
+      <div className="project-row-actions">
       <button
         className="icon-btn favorite"
         title={marked ? 'Remove from starred' : 'Add to starred'}
@@ -114,6 +117,11 @@ function ProjectRow({ p, starred, toggle }: { p: ProjectSummary } & Stars) {
       >
         <Star size={17} fill={marked ? 'currentColor' : 'none'} />
       </button>
+      <button type="button" className="icon-btn project-delete" title="Delete project"
+        aria-label={'Delete project ' + p.name} disabled={busy} onClick={() => requestDelete(p)}>
+        <Trash2 size={17} aria-hidden="true" />
+      </button>
+      </div>
     </article>
   )
 }
@@ -182,12 +190,37 @@ export function Dashboard({
   view,
   create,
   stars,
+  removeProject,
+  busy,
 }: {
   projects: ProjectSummary[]
   view: View
   create: () => void
   stars: Stars
+  removeProject: (p: ProjectSummary) => Promise<void>
+  busy: boolean
 }) {
+  const [selectedDelete, setSelectedDelete] = useState<ProjectSummary>()
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const deletingRef = useRef(false)
+  const requestDelete = (p: ProjectSummary) => { setDeleteError(''); setSelectedDelete(p) }
+  const closeDelete = () => { if (!deletingRef.current) setSelectedDelete(undefined) }
+  async function confirmDelete() {
+    if (!selectedDelete || deletingRef.current || busy) return
+    deletingRef.current = true
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await removeProject(selectedDelete)
+      setSelectedDelete(undefined)
+    } catch (error) {
+      setDeleteError(messageOf(error))
+    } finally {
+      deletingRef.current = false
+      setDeleting(false)
+    }
+  }
   const [filter, setFilter] = useState<Filter>('All projects')
   const [sort, setSort] = useState('Last updated')
   const [grid, setGrid] = useState(() => {
@@ -239,6 +272,20 @@ export function Dashboard({
         </button>
       </div>
       {dashboard && <Summary projects={projects} filter={filter} change={setFilter} />}
+      {selectedDelete && (
+        <Modal title="Delete project?" onClose={closeDelete}>
+          <p className="body-copy">Delete <strong>{selectedDelete.name}</strong>{selectedDelete.client ? ' (' + selectedDelete.client + ')' : ''} from this browser? Its brief, requirements, approvals and history will be permanently removed. Files you have already downloaded will stay on your device.</p>
+          <p className="helper">Last updated: {dateLabel(selectedDelete.updated)}. This cannot be undone.</p>
+          {deleteError && <p className="error" role="alert">{deleteError}</p>}
+          <div className="form-actions">
+            <button type="button" autoFocus className="btn" disabled={deleting} onClick={closeDelete}>Cancel</button>
+            <button type="button" className="btn danger" disabled={deleting || busy} onClick={() => void confirmDelete()}>
+              <Trash2 size={16} />{deleting ? 'Deleting…' : 'Delete project'}
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {view === 'activity' ? (
         <Timeline projects={projects} full />
       ) : (
@@ -324,7 +371,7 @@ export function Dashboard({
                     </div>
                   )}
                   {filtered.map((p) => (
-                    <ProjectRow key={p.id} p={p} {...stars} />
+                    <ProjectRow key={p.id} p={p} {...stars} requestDelete={requestDelete} busy={busy || deleting} />
                   ))}
                 </div>
               ) : (

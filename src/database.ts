@@ -57,7 +57,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   return records.map((p) => {
     const open = questions(p).length
     return {
-      id: p.id, name: p.name, client: p.client, icon: p.icon, updated: p.updated,
+      id: p.id, name: p.name, client: p.client, icon: p.icon, updated: p.updated, revision: p.revision,
       total: p.requirements.length, open, version: versionOf(p),
       status: currentApproval(p) ? 'Approved' : open || !p.requirements.length ? 'In review' : 'Ready for approval',
       history: p.history.map(({ at, title, type }) => ({ at, title, type })),
@@ -110,4 +110,27 @@ export async function changeProject(id: string, revision: number | undefined, co
   await done
   if (!changed) throw conflict()
   return { project: p, markdown }
+}
+
+// One read/write transaction means a stale or missing record is never deleted,
+// and an already queued edit cannot recreate a deleted record.
+export async function deleteProject(id: string, revision?: number) {
+  const db = await database()
+  const tx = db.transaction(table, 'readwrite')
+  const done = complete(tx)
+  const store = tx.objectStore(table)
+  const current = store.get(id)
+  const state: { outcome: 'missing' | 'changed' | 'deleted' } = { outcome: 'missing' }
+  current.onsuccess = () => {
+    const project = current.result as Project | undefined
+    if (!project) return
+    if (project.revision !== revision) { state.outcome = 'changed'; return }
+    store.delete(id)
+    state.outcome = 'deleted'
+  }
+  await done
+  if (state.outcome !== 'deleted') {
+    if (state.outcome === 'changed') throw new Problem(409, 'This project was changed elsewhere. Refresh the dashboard before deleting it.')
+    throw new Problem(404, 'This project is no longer in the workspace. Refresh the dashboard.')
+  }
 }

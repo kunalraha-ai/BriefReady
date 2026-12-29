@@ -94,7 +94,7 @@ export function distance(ms: number) {
 }
 export const padded = (n: number) => String(n).padStart(3, '0')
 
-export type ProjectSummary = Pick<Project, 'id' | 'name' | 'client' | 'icon' | 'updated'> & {
+export type ProjectSummary = Pick<Project, 'id' | 'name' | 'client' | 'icon' | 'updated' | 'revision'> & {
   history: Pick<Entry, 'at' | 'title' | 'type'>[]
   status: 'Approved' | 'In review' | 'Ready for approval'
   total: number

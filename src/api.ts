@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { questions, type Project, type ProjectProps, type ProjectSummary } from './model'
-import { changeProject, getProject, listProjects, createRecord } from './database'
+import { changeProject, getProject, listProjects, createRecord, deleteProject } from './database'
 import type { NewBrief } from './contracts'
 
 export function messageOf(error: unknown) {
@@ -121,7 +121,23 @@ export function useWorkspace(home: boolean, id: string | undefined, notify: Proj
       setPending((n) => n - 1)
     }
   }
+  const removeProject = useCallback((summary: ProjectSummary) => {
+    setPending((n) => n + 1)
+    const task = writes.current.then(async () => {
+      try {
+        await deleteProject(summary.id, summary.revision)
+        revisions.current.delete(summary.id)
+        setProjects((old) => old?.filter((project) => project.id !== summary.id))
+        setLoaded((old) => old?.id === summary.id ? undefined : old)
+      } finally {
+        setPending((n) => n - 1)
+      }
+    })
+    writes.current = task.then(() => {}, () => {})
+    return task
+  }, [])
   return {
+    removeProject,
     project: loaded?.id === id ? loaded : undefined,
     projects,
     loadError,

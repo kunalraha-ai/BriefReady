@@ -1,15 +1,26 @@
-.codebase-upload {display:grid;gap:10px;min-width:0}
+.codebase-upload {container-type:inline-size;display:grid;gap:10px;min-width:0}
 .codebase-upload-heading {display:flex;gap:9px;align-items:center}
 .codebase-upload-heading svg {color:var(--ice)}
 .codebase-upload-heading h3 {font-size:17px}
 .codebase-upload p {font-size:13px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
 .codebase-upload p:empty {display:none}
 .codebase-upload .codebase-upload-error {color:var(--danger)}
-.zip-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:4px}
+.zip-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,auto) minmax(0,1fr);gap:10px;margin-top:4px;align-items:stretch}
 .zip-sample,.zip-drop {display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:16px;min-width:0;border-radius:12px}
-.zip-sample {border:1px solid #d7dffb;background:var(--tint);cursor:grab}
-.zip-sample:active {cursor:grabbing}
-.zip-sample-head {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;color:#60729d}
+.zip-sample {border:1px solid #d7dffb;background:var(--tint);align-items:center;text-align:center;justify-content:center;padding:17px 14px;gap:8px}
+.zip-folder {display:flex;flex-direction:column;align-items:center;gap:6px;cursor:grab;border-radius:10px;padding:8px 10px;max-width:100%;border:1px solid transparent;background:transparent;color:var(--paper);transition:background .16s,border-color .16s}
+.zip-folder:hover {background:#fff8;border-color:#cbd6fb}
+.zip-folder:active {cursor:grabbing}
+.zip-folder-icon {display:block;filter:drop-shadow(0 4px 5px #9e751426);pointer-events:none}
+.zip-folder strong {line-height:1.25}
+.zip-sample p {max-width:285px;margin:0}
+.zip-tap-hint {color:var(--muted);font-size:11.5px}
+.zip-direction {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#3655ed;font-weight:650;font-size:12px;text-align:center;min-width:0}
+.zip-direction svg {flex:none}
+.zip-drop input[hidden] {display:none!important}
+@container(max-width:620px) {.zip-pair {grid-template-columns:minmax(0,1fr);gap:10px}.zip-direction {flex-direction:row;gap:10px}.zip-direction svg {transform:rotate(90deg)}.zip-sample {padding:13px}.zip-drop {min-height:148px}}
+@container(min-width:621px) and (max-width:850px){.zip-pair {grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr)}.zip-direction {font-size:11px}}
+
 .zip-sample strong,.zip-drop strong {font-size:15px;overflow-wrap:anywhere}
 .zip-sample .btn,.zip-drop .btn {margin-top:auto;min-height:40px}
 .zip-sample p,.zip-drop p {margin-bottom:6px}
