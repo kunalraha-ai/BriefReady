@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
-import { ArrowRight, FileArchive, FolderUp } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileArchive, FolderUp, LoaderCircle, AlertCircle } from 'lucide-react'
 import bakerySampleUrl from './assets/bakery-sample.zip?url'
 import { scanLimits, type SourceEvidence, type ZipScanResult, type ZipScanSummary } from './codebaseScan'
 import './codebaseUpload.css'
@@ -7,6 +7,7 @@ import './codebaseUpload.css'
 type Props = {
   onScan: (evidence: SourceEvidence[], summary: ZipScanSummary) => void
   onScanStart?: () => void
+  loadedSummary: Pick<ZipScanSummary, "label" | "filesScanned" | "filesSkipped"> | null
 }
 type Reply = {ok: true; result: ZipScanResult} | {ok: false; message: string}
 type Job = { controller: AbortController; worker?: Worker; timer?: ReturnType<typeof setTimeout> }
@@ -45,11 +46,12 @@ function dispose(job: Job | null) {
   job.worker?.terminate()
 }
 
-export function CodebaseUpload({onScan,onScanStart}: Props) {
+export function CodebaseUpload({onScan,onScanStart,loadedSummary}: Props) {
   const id = useId(), input = useRef<HTMLInputElement>(null), active = useRef<Job | null>(null)
   const [phase,setPhase] = useState<'idle'|'loading'|'reading'|'done'|'error'>('idle')
   const [notice,setNotice] = useState('')
   const [over,setOver] = useState(false)
+  const [pendingName,setPendingName] = useState('')
 
   useEffect(() => () => {
     const job = active.current
@@ -75,6 +77,7 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
   }
   function scan(file: File, job: Job) {
     if (active.current !== job) return
+    setPendingName(file.name.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,100) || 'Source ZIP')
     if (file.size > scanLimits.archiveBytes) return fail(job, tooLarge)
     if (!/\.zip$/i.test(file.name)) return fail(job, 'Choose a .zip archive containing source files.')
     if (job.timer !== undefined) clearTimeout(job.timer)
@@ -104,7 +107,7 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
   }
   async function loadSample() {
     const job = begin()
-    setPhase('loading'); setNotice('Opening the bakery sample…')
+    setPendingName(sampleName); setPhase('loading'); setNotice('Opening the bakery sample…')
     job.timer = setTimeout(() => fail(job, 'The sample took too long to load. Try again or choose your own ZIP.'), 15000)
     try { scan(await fetchSample(job.controller.signal), job) }
     catch { fail(job, 'The bakery sample could not be loaded. Try again or choose your own ZIP.') }
@@ -116,11 +119,13 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
     if (data.files.length === 1) { read(data.files[0]); return }
     if (!data.files.length && data.getData(sampleType) === sampleMarker) { void loadSample(); return }
     if (!active.current) {
-      setPhase('error')
-      setNotice('Nothing loaded. Drop one source ZIP or the bakery ZIP folder here.')
+      if (!loadedSummary) { setPendingName(''); setPhase('error') }
+      setNotice(loadedSummary ? 'Previous ZIP is still loaded. Drop one source ZIP or the bakery ZIP folder here to replace it.' : 'Nothing loaded. Drop one source ZIP or the bakery ZIP folder here.')
     }
   }
   const busy = phase === 'loading' || phase === 'reading'
+  const loaded = !busy && loadedSummary !== null
+  const failed = !loaded && phase === 'error'
   return <section className="codebase-upload" aria-labelledby={id+'-title'}>
     <div className="codebase-upload-heading"><FileArchive aria-hidden="true" size={21}/><h3 id={id+'-title'}>Scan a source ZIP</h3></div>
     <p>The scan stays in this browser. It reads source without running code or uploading your archive.</p>
@@ -153,21 +158,38 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
         <span>Drag this here</span>
         <ArrowRight size={32} strokeWidth={2.3}/>
       </div>
-      <div className={'zip-drop'+(over?' zip-drop-active':'')} role="group" aria-label="Source ZIP drop zone" data-zip-dropzone=""
+      <div className={'zip-drop'+(loaded?' zip-drop-loaded':failed?' zip-drop-failed':busy?' zip-drop-reading':'')+(over?' zip-drop-active':'')} data-zip-state={busy?'scanning':loaded?'loaded':failed?'error':'empty'} role="group" aria-label="Source ZIP drop zone" data-zip-dropzone=""
         onDragOver={e => { e.preventDefault(); const accept=acceptsDrop(e.dataTransfer); e.dataTransfer.dropEffect=accept?'copy':'none'; setOver(accept) }}
         onDragLeave={e => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
         onDrop={drop}>
-        <FolderUp size={22} aria-hidden="true" />
-        <strong>Drop a ZIP here</strong>
-        <p>Drag the bakery ZIP folder here or choose a source-only ZIP from your device (up to 12 MiB).</p>
-        <button type="button" className="btn small" onClick={() => input.current?.click()}>Choose ZIP</button>
+        {loaded ? <>
+          <span className="zip-received-icon"><FileArchive size={34} aria-hidden="true"/><CheckCircle2 size={19} className="zip-received-check" aria-hidden="true"/></span>
+          <strong className="zip-state-label">ZIP loaded</strong>
+          <strong className="zip-received-name">{loadedSummary.label}</strong>
+          <p>{loadedSummary.filesScanned} source file(s) scanned · {loadedSummary.filesSkipped} skipped. Drop another ZIP here to replace it.</p>
+        </> : busy ? <>
+          <span className="zip-received-icon"><FileArchive size={34} aria-hidden="true"/><LoaderCircle size={19} className="zip-reading-spinner" aria-hidden="true"/></span>
+          <strong>{phase === 'loading' ? 'Loading ZIP…' : 'Scanning ZIP…'}</strong>
+          <strong className="zip-received-name">{pendingName}</strong>
+          <p>Reading source locally in your browser.</p>
+        </> : failed ? <>
+          <AlertCircle size={24} aria-hidden="true"/>
+          <strong>ZIP not loaded</strong>
+          {pendingName && <strong className="zip-received-name">{pendingName}</strong>}
+          <p>Drop another source ZIP or choose a replacement.</p>
+        </> : <>
+          <FolderUp size={22} aria-hidden="true" />
+          <strong>Drop a ZIP here</strong>
+          <p>Drag the bakery ZIP folder here or choose a source-only ZIP from your device (up to 12 MiB).</p>
+        </>}
+        <button type="button" className="btn small" onClick={() => input.current?.click()}>{loaded || busy ? 'Replace ZIP' : 'Choose ZIP'}</button>
         <input hidden ref={input} aria-label="Source ZIP" type="file" accept=".zip,application/zip"
           onChange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value='' }}/>
       </div>
     </div>
     <div className="zip-scan-feedback">
       <p role="status" aria-live="polite" className={phase === 'error' ? 'codebase-upload-error' : undefined}>{notice}</p>
-      {busy && <button type="button" className="btn small flat" onClick={() => { stop(); setPhase('idle'); setNotice('Scan cancelled.') }}>Cancel scan</button>}
+      {busy && <button type="button" className="btn small flat" onClick={() => { stop(); setPendingName(''); setPhase('idle'); setNotice('Scan cancelled.') }}>Cancel scan</button>}
     </div>
   </section>
 }

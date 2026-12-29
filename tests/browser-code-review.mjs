@@ -7,6 +7,7 @@ export async function exerciseCodeReview({page, tab, button, fit, project, other
   await tab('Code verification')
   const report = page.getByRole('region', {name: 'Requirement evidence'})
   const empty = () => report.getByText('No source scanned yet.').waitFor()
+  const zone = page.locator('[data-zip-dropzone]')
   const found = () => report.locator('summary').filter({hasText: 'Revised project title'})
   const source = 'export function revisedProjectTitle() { return "round3-local-marker"; }'
   const zip = {name: 'review-fixture.zip', mimeType: 'application/zip', buffer: zipFixture([
@@ -22,6 +23,8 @@ export async function exerciseCodeReview({page, tab, button, fit, project, other
     assert.match(await report.getByLabel('Scope to compare').locator('option:checked').innerText(), /Approved v2/)
     await page.getByLabel('Source ZIP', {exact:true}).setInputFiles(zip)
     await report.getByText(/ZIP · review-fixture.zip/).waitFor()
+    await page.locator('[data-zip-state=loaded]').waitFor()
+    assert.match(await zone.innerText(), /ZIP loaded.*review-fixture.zip/s)
     assert.match(await found().innerText(), /Evidence found/)
     await found().click()
     await report.getByText('src/title.ts:2', {exact: true}).waitFor()
@@ -36,6 +39,16 @@ export async function exerciseCodeReview({page, tab, button, fit, project, other
     await report.getByText(/ZIP · review-fixture.zip/).waitFor()
     await button('Clear scan').click()
     await empty()
+
+    await page.locator('[data-zip-state=empty]').waitFor()
+    await page.getByLabel('Source ZIP', {exact:true}).setInputFiles({name:'broken.zip',mimeType:'application/zip',buffer:Buffer.from('not a zip')})
+    await page.locator('[data-zip-state=error]').waitFor()
+    assert.match(await zone.innerText(), /ZIP not loaded.*broken.zip/s)
+    assert.equal(await zone.locator('.zip-received-check').count(),0)
+    await empty()
+    await page.getByLabel('Source ZIP', {exact:true}).setInputFiles(zip)
+    await page.locator('[data-zip-state=loaded]').waitFor()
+    assert.match(await zone.innerText(), /ZIP loaded.*review-fixture.zip/s)
 
     // The same project can switch inputs. Credentials enter only an HTTP header;
     // a synthetic token is discarded without ever contacting a real provider.

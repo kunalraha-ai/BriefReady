@@ -66,7 +66,7 @@ export function CodeReview({ project, scan, onChange }: {
           </div>
         </div>
         <div className="code-review-input" key={source + revision}>
-          {source === 'zip' ? <CodebaseUpload onScan={accept} onScanStart={() => onChange(null)} /> : <GitHubMcp onScan={accept} onScanStart={() => onChange(null)} />}
+          {source === 'zip' ? <CodebaseUpload loadedSummary={scan?.summary.source === 'zip' ? scan.summary : null} onScan={accept} onScanStart={() => onChange(null)} /> : <GitHubMcp onScan={accept} onScanStart={() => onChange(null)} />}
         </div>
         <div className="code-review-lifecycle">
           <span><CornerDownRight aria-hidden="true" size={15} /> Evidence stays in this workspace only until you close the project or reload.</span>
