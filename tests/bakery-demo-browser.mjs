@@ -27,7 +27,12 @@ export async function exerciseBakeryDemo(page, url, width) {
   const fit = async () => assert.ok(await page.evaluate(
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
   ), 'Judge path must fit at ' + width + 'px')
+  const zone = page.locator('[data-zip-dropzone]')
   const checkResults = async () => {
+    await page.locator('[data-zip-state=loaded]').waitFor()
+    assert.match(await zone.innerText(), /ZIP loaded.*bakery-sample.zip/s)
+    assert.equal(await zone.locator('.zip-received-check').count(), 1)
+    assert.equal(await zone.getByRole('button', {name:'Replace ZIP'}).count(), 1)
     await report.getByText('ZIP · bakery-sample.zip', {exact:true}).waitFor()
     await report.getByText(/files scanned.*source lines indexed/i).waitFor()
     assert.match(await report.getByLabel('Scope to compare').locator('option:checked').innerText(), /Approved v1/)
@@ -102,6 +107,8 @@ export async function exerciseBakeryDemo(page, url, width) {
   await checkResults()
   if (width > 500) {
     await button('Clear scan').click()
+    await page.locator('[data-zip-state=empty]').waitFor()
+    assert.equal(await zone.getByText('Drop a ZIP here', {exact:true}).count(), 1)
     await report.getByText('No source scanned yet.').waitFor()
     await page.locator('[data-bakery-sample]').dragTo(page.locator('[data-zip-dropzone]'))
     await checkResults()
@@ -115,8 +122,11 @@ export async function exerciseBakeryDemo(page, url, width) {
   await page.locator('.history-list').getByText(/Scope v1 approved/).first().waitFor()
   await tab('Code verification')
   await report.getByText('ZIP · bakery-sample.zip', {exact:true}).waitFor()
+  await page.locator('[data-zip-state=loaded]').waitFor()
+  assert.match(await zone.innerText(), /ZIP loaded.*bakery-sample.zip/s)
   await page.reload()
   await report.getByText('No source scanned yet.').waitFor()
+  await page.locator('[data-zip-state=empty]').waitFor()
   assert.match(await report.getByLabel('Scope to compare').locator('option:checked').innerText(), /Approved v1/)
   await next('History')
   await next('Checklist')
