@@ -283,7 +283,7 @@ function App() {
     setToast(msg)
     time.current = window.setTimeout(() => setToast(''), 3000)
   }, [])
-  const { project, projects, loadError, retry, controls } = useWorkspace(
+  const { project, projects, loadError, retry, controls, removeProject } = useWorkspace(
     home,
     area === 'project' ? id : undefined,
     notify,
@@ -544,6 +544,13 @@ function App() {
               projects={projects}
               create={create}
               stars={{ starred, toggle }}
+              removeProject={async (selected) => {
+                await removeProject(selected)
+                setStarred((old) => old.filter((id) => id !== selected.id))
+                setOthers((old) => old.filter((p) => p.id !== selected.id))
+                notify('Project deleted.')
+              }}
+              busy={controls.busy}
             />
           ) : (
             <div className="wrap server-state" role="status">

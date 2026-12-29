@@ -84,8 +84,19 @@ export async function exerciseBakeryDemo(page, url, width) {
   await next('Code verification')
   await report.getByText('No source scanned yet.').waitFor()
   const requestBoundary = requests.length
-  const load = button('Use demo ZIP')
-  assert.match(await page.locator('[data-bakery-sample]').innerText(), /no contact form or Stripe checkout/)
+  const load = button('Open bakery-sample.zip')
+  assert.equal(await button('Use demo ZIP').count(), 0)
+  assert.equal(await page.locator('[data-bakery-sample]').getAttribute('draggable'), 'true')
+  assert.equal(await page.locator('.zip-folder-icon').count(), 1)
+  assert.equal(await page.locator('.zip-direction').innerText(), 'Drag this here')
+  assert.equal(await page.getByLabel('Source ZIP', {exact:true}).isVisible(), false)
+  const direction = await page.locator('.zip-direction').boundingBox()
+  const sample = await page.locator('[data-bakery-sample]').boundingBox()
+  const target = await page.locator('[data-zip-dropzone]').boundingBox()
+  if (width > 500) assert.ok(sample.x + sample.width < direction.x + direction.width && direction.x < target.x)
+  else assert.ok(sample.y < direction.y && direction.y < target.y)
+
+  assert.match(await page.locator('.zip-sample').innerText(), /no contact form or Stripe checkout/)
   if (width < 500 && await page.evaluate(() => navigator.maxTouchPoints > 0)) await load.tap()
   else { await load.focus(); await page.keyboard.press('Enter') }
   await checkResults()

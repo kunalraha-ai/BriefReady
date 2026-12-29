@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react'
-import { FileArchive, FolderUp, GripVertical } from 'lucide-react'
+import { ArrowRight, FileArchive, FolderUp } from 'lucide-react'
 import bakerySampleUrl from './assets/bakery-sample.zip?url'
 import { scanLimits, type SourceEvidence, type ZipScanResult, type ZipScanSummary } from './codebaseScan'
 import './codebaseUpload.css'
@@ -117,7 +117,7 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
     if (!data.files.length && data.getData(sampleType) === sampleMarker) { void loadSample(); return }
     if (!active.current) {
       setPhase('error')
-      setNotice('Nothing loaded. Drop one source ZIP or the bakery sample card here.')
+      setNotice('Nothing loaded. Drop one source ZIP or the bakery ZIP folder here.')
     }
   }
   const busy = phase === 'loading' || phase === 'reading'
@@ -125,13 +125,33 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
     <div className="codebase-upload-heading"><FileArchive aria-hidden="true" size={21}/><h3 id={id+'-title'}>Scan a source ZIP</h3></div>
     <p>The scan stays in this browser. It reads source without running code or uploading your archive.</p>
     <div className="zip-pair">
-      <div className="zip-sample" draggable data-bakery-sample=""
-        onDragStart={e => { e.dataTransfer.effectAllowed='copy'; e.dataTransfer.setData(sampleType, sampleMarker) }}
-        onDragEnd={() => setOver(false)}>
-        <div className="zip-sample-head"><span className="code-review-kicker">Bakery tutorial</span><GripVertical size={17} aria-hidden="true" /></div>
-        <strong>{sampleName}</strong>
-        <p>A working product catalog, but no contact form or Stripe checkout. Scan the demo to find these gaps without downloading or uploading anything.</p>
-        <button type="button" className="btn small guide-use" onClick={() => void loadSample()}>Use demo ZIP</button>
+      <div className="zip-sample">
+        <span className="code-review-kicker">Bakery tutorial</span>
+        <button type="button" className="zip-folder" draggable data-bakery-sample=""
+          aria-label="Open bakery-sample.zip" title="Drag the ZIP folder, or click to scan"
+          onClick={() => void loadSample()}
+          onDragStart={e => { e.dataTransfer.effectAllowed='copy'; e.dataTransfer.setData(sampleType, sampleMarker) }}
+          onDragEnd={() => setOver(false)}>
+          <svg className="zip-folder-icon" viewBox="0 0 112 86" width="112" height="86" aria-hidden="true" focusable="false">
+            <path d="M9 20a7 7 0 0 1 7-7h23l9 9h48a7 7 0 0 1 7 7v43a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7Z" fill="#d89729" stroke="#bf7c19" strokeWidth="2"/>
+            <path d="M9 32a7 7 0 0 1 7-7h80a7 7 0 0 1 7 7v36a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7Z" fill="#ffcf70" stroke="#d89729" strokeWidth="1.5"/>
+            <path d="M14 35h83M15 69h81" stroke="#f8b94c" strokeWidth="1.5"/>
+            <path d="M52 19h10v43H52z" fill="#655b52"/>
+            <path d="M51 21h6m1 5h6m-13 5h6m1 5h6m-13 5h6m1 5h6m-13 5h6m1 5h6" stroke="#fff5d7" strokeWidth="3" strokeLinecap="square"/>
+            <rect x="51" y="56" width="12" height="9" rx="2.5" fill="#66584a" stroke="#fff3c7" strokeWidth="1.2"/>
+            <path d="M54 65h6l2 10a3 3 0 0 1-3 4h-4a3 3 0 0 1-3-4Z" fill="#6f6255" stroke="#4c4238" strokeWidth="1.2"/>
+            <rect x="55" y="69" width="4" height="5" rx="1" fill="#ffe0a3"/>
+            <rect x="76" y="48" width="22" height="16" rx="4" fill="#fff9e9" stroke="#d99832"/>
+            <text x="87" y="59" textAnchor="middle" fontSize="9" fontWeight="800" fill="#945d19" fontFamily="Inter, sans-serif">ZIP</text>
+          </svg>
+          <strong>{sampleName}</strong>
+        </button>
+        <p>A working product catalog, but no contact form or Stripe checkout.</p>
+        <small className="zip-tap-hint">Click or tap the folder to scan it, too.</small>
+      </div>
+      <div className="zip-direction" aria-hidden="true">
+        <span>Drag this here</span>
+        <ArrowRight size={32} strokeWidth={2.3}/>
       </div>
       <div className={'zip-drop'+(over?' zip-drop-active':'')} role="group" aria-label="Source ZIP drop zone" data-zip-dropzone=""
         onDragOver={e => { e.preventDefault(); const accept=acceptsDrop(e.dataTransfer); e.dataTransfer.dropEffect=accept?'copy':'none'; setOver(accept) }}
@@ -139,7 +159,7 @@ export function CodebaseUpload({onScan,onScanStart}: Props) {
         onDrop={drop}>
         <FolderUp size={22} aria-hidden="true" />
         <strong>Drop a ZIP here</strong>
-        <p>Drag the bakery tutorial card here or choose a source-only ZIP from your device (up to 12 MiB).</p>
+        <p>Drag the bakery ZIP folder here or choose a source-only ZIP from your device (up to 12 MiB).</p>
         <button type="button" className="btn small" onClick={() => input.current?.click()}>Choose ZIP</button>
         <input hidden ref={input} aria-label="Source ZIP" type="file" accept=".zip,application/zip"
           onChange={e => { read(e.currentTarget.files?.[0]); e.currentTarget.value='' }}/>

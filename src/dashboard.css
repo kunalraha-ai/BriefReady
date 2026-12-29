@@ -1228,3 +1228,20 @@ button.favorite:not(:disabled):active {
 .project-star[aria-pressed='true'] {
   color: var(--ice);
 }
+
+
+/* Keep both row actions separate from the project navigation link. */
+.project-list .card-link,.list-header {padding-right:100px}
+.project-row-actions {display:flex;position:absolute;top:50%;right:8px;transform:translateY(-50%);gap:2px}
+.project-row-actions .icon-btn {width:38px;min-height:38px}
+.project-row-actions .favorite {position:static;top:auto;right:auto;transform:none}
+.project-row-actions .favorite:not(:disabled):active {transform:scale(.95)}
+.project-row-actions .project-delete:hover:not(:disabled),.project-row-actions .project-delete:focus-visible {color:var(--danger);background:#fff0f1}
+.project-grid .project-row-actions {top:17px;transform:none;right:8px}
+.project-grid .card-name {padding-right:75px}
+@container (max-width:690px) {
+  .project-list .card-link {padding-right:16px}
+  .project-list .project-row-actions {top:16px;transform:none;right:7px}
+  .project-list .card-name {padding-right:78px}
+}
+@media(pointer:coarse){.project-row-actions .icon-btn{width:44px;min-height:44px}.project-grid .card-name{padding-right:88px}}
