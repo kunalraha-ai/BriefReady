@@ -30,3 +30,18 @@
 .zip-scan-feedback {display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .zip-scan-feedback:has(p:empty):not(:has(button)) {display:none}
 @media (pointer:coarse) {.zip-sample .btn,.zip-drop .btn {min-height:44px}}
+
+/* A completed scan occupies the drop zone until the source is cleared or replaced. */
+.zip-drop-loaded {border:1.5px solid #86cbb1;background:#f0faf5}
+.zip-drop-failed {border-color:#d8a2a2;background:#fffbfb}
+.zip-drop-reading {border-style:solid;border-color:#a8b8fa;background:#f7f9ff}
+.zip-drop-loaded .zip-state-label {color:#087250;font-size:13px}
+.zip-received-icon {position:relative;display:inline-grid;place-items:center;width:58px;height:58px;border-radius:12px;background:#e5edff;color:#3655ed;flex:none}
+.zip-drop-loaded .zip-received-icon {color:#087250;background:#ddf3e9}
+.zip-received-check,.zip-reading-spinner {position:absolute;right:2px;bottom:2px;background:#fff;border:2px solid #fff;border-radius:100%;box-sizing:content-box}
+.zip-reading-spinner {animation:zip-spin 1.2s linear infinite}
+.zip-received-name {max-width:100%;overflow-wrap:anywhere}
+.zip-drop-failed>svg {color:var(--danger)}
+.zip-drop.zip-drop-active {border-color:var(--focus);background:var(--tint);box-shadow:inset 0 0 0 1px var(--focus)}
+@keyframes zip-spin {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce) {.zip-reading-spinner {animation:none}}
